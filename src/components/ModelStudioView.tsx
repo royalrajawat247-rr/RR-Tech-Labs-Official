@@ -14,6 +14,7 @@ import {
   Rotate3d,
   RotateCcw,
   ScanEye,
+  Share2,
   Sparkles,
   Sun,
   Upload,
@@ -21,6 +22,7 @@ import {
 import { STUDIO_HOLOGRAM_RENDERS } from '../data/hologramRenders';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { StudioAnimateFn } from '../three/materials';
+import { shareContent } from '../utils/share';
 import {
   buildStudioModel,
   disposeObject3D,
@@ -763,6 +765,23 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           >
             <ScanEye className="w-3.5 h-3.5" aria-hidden="true" />
             {copy.studio.arRoomBtn}
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-share-btn"
+            onClick={async () => {
+              await shareContent({
+                title: `${activeMeta.name} — RR Tech Labs 3D Studio`,
+                text: activeMeta.subtitle,
+                url: window.location.href,
+              });
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-[var(--ink-primary)] hover:border-[var(--accent)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            title="Share Studio Model"
+          >
+            <Share2 className="w-3.5 h-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+            <span>Share Model</span>
           </button>
 
           <input

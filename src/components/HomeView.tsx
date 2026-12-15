@@ -18,6 +18,7 @@ import {
   type ProjectOrderType,
 } from '../utils/supportForm';
 import type { VisualThemeId } from '../utils/theme';
+import { AppBenchmarkTable } from './AppBenchmarkTable';
 import { HeroHologramShowcase } from './HeroHologramShowcase';
 
 interface HomeViewProps {
@@ -184,7 +185,10 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
           </div>
         </div>
 
-        {/* 3. Direct Project Inquiry Card (1-Tap Mailto Dispatch) */}
+        {/* 3. Offline Performance Benchmarking Comparison Table */}
+        <AppBenchmarkTable lang={lang} />
+
+        {/* 4. Direct Project Inquiry Card (1-Tap Mailto Dispatch) */}
         <div
           id="project-inquiry-card"
           data-testid="direct-project-inquiry"

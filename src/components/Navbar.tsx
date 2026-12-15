@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import gsap from 'gsap';
-import { Globe, Zap, X, Send, ExternalLink, Copy, Check, ShieldCheck } from 'lucide-react';
+import { Globe, Zap, X, Send, ExternalLink, Copy, Check, ShieldCheck, Share2 } from 'lucide-react';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { PageRoute } from '../utils/router';
 import { VISUAL_THEMES, type VisualThemeId } from '../utils/theme';
@@ -376,21 +376,19 @@ export function Navbar({
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--accent-surface)] text-[var(--accent-ink)] font-semibold">1-Tap</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-[var(--ink-primary)] hover:border-[var(--accent)] transition-colors cursor-pointer text-left"
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent('Check out RR Tech Labs — Precision Software & 3D WebGL Studio: https://ais-pre-dbg56yg2wf2jcqo7crpy4h-609636405513.asia-northeast1.run.app')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => closeQuickHub()}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    {copiedLink ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
-                    )}
-                    <span>{copiedLink ? 'Copied to Clipboard!' : 'Copy & Share Website Link'}</span>
+                    <Share2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>Share on WhatsApp</span>
                   </span>
-                  <span className="text-[10px] text-[var(--ink-muted)] font-mono">URL</span>
-                </button>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 font-semibold">1-Tap</span>
+                </a>
               </div>
 
               {/* Footer Note */}

@@ -1,17 +1,26 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { X, Send, Bot, User, Minimize2, ExternalLink, Mail, Sparkles } from 'lucide-react';
 import gsap from 'gsap';
+import { trackAppMetric } from '../services/appAnalyticsService';
 import {
   CONCIERGE_CHIPS,
   resolveConciergeReply,
   type ConciergeAction,
 } from '../utils/concierge';
+import type { AppAnchorId } from '../utils/router';
 
 interface Message {
   id: string;
   sender: 'ai' | 'user';
   text: string;
   action?: ConciergeAction;
+}
+
+function getAppIdFromConciergeHref(href: string): AppAnchorId | null {
+  if (href.includes('jobready-resume-cv-maker')) return 'app1';
+  if (href.includes('purepdf-offline-pdf-scan-72f70')) return 'app2';
+  if (href.includes('calculator-royal-vault')) return 'app3';
+  return null;
 }
 
 export function AIChatAssistantWidget() {
@@ -185,6 +194,13 @@ export function AIChatAssistantWidget() {
                         href={m.action.href}
                         target={m.action.isExternal ? '_blank' : undefined}
                         rel={m.action.isExternal ? 'noopener noreferrer' : undefined}
+                        onClick={() => {
+                          if (!m.action) return;
+                          const matchedAppId = getAppIdFromConciergeHref(m.action.href);
+                          if (matchedAppId) {
+                            void trackAppMetric(matchedAppId, 'downloads');
+                          }
+                        }}
                         className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-xs transition-colors"
                       >
                         {m.action.isExternal ? (

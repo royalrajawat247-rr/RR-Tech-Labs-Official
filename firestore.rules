@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Catch-All Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidAppId(appId) {
+      return appId is string &&
+        appId.size() >= 4 &&
+        appId.size() <= 16 &&
+        appId.matches('^app[1-4]$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'royalrajawat247@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidAppMetrics(data, appId) {
+      return data.keys().hasAll(['appId', 'downloads', 'views', 'shares', 'slideInteractions', 'updatedAt']) &&
+        data.keys().hasOnly(['appId', 'downloads', 'views', 'shares', 'slideInteractions', 'updatedAt']) &&
+        data.appId is string &&
+        data.appId.size() >= 4 &&
+        data.appId.size() <= 16 &&
+        data.appId.matches('^app[1-4]$') &&
+        data.appId == appId &&
+        data.downloads is int &&
+        data.downloads >= 0 &&
+        data.views is int &&
+        data.views >= 0 &&
+        data.shares is int &&
+        data.shares >= 0 &&
+        data.slideInteractions is int &&
+        data.slideInteractions >= 0 &&
+        data.updatedAt == request.time;
+    }
+
+    function isBoundedInitialCreate(data) {
+      return data.downloads <= 1 &&
+        data.views <= 1 &&
+        data.shares <= 1 &&
+        data.slideInteractions <= 1 &&
+        (data.downloads + data.views + data.shares + data.slideInteractions) >= 0;
+    }
+
+    function isBoundedMetricIncrement() {
+      return incoming().appId == existing().appId &&
+        incoming().downloads >= existing().downloads &&
+        incoming().downloads <= existing().downloads + 1 &&
+        incoming().views >= existing().views &&
+        incoming().views <= existing().views + 1 &&
+        incoming().shares >= existing().shares &&
+        incoming().shares <= existing().shares + 1 &&
+        incoming().slideInteractions >= existing().slideInteractions &&
+        incoming().slideInteractions <= existing().slideInteractions + 1 &&
+        (
+          incoming().downloads +
+          incoming().views +
+          incoming().shares +
+          incoming().slideInteractions
+        ) >= (
+          existing().downloads +
+          existing().views +
+          existing().shares +
+          existing().slideInteractions
+        ) + 1;
+    }
+
+    // Startup connection validation probe (non-PII empty sentinel)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Flagship App Real-Time Analytics (/appMetrics/{appId})
+    match /appMetrics/{appId} {
+      // Aggregate non-PII public product metrics (strictly capped to the 4 apps)
+      allow get: if isValidAppId(appId);
+      allow list: if true;
+
+      // Initial creation allowed for valid 0/1 seed or verified admin
+      allow create: if isValidAppId(appId) &&
+        isValidAppMetrics(incoming(), appId) &&
+        (isAdmin() || isBoundedInitialCreate(incoming()));
+
+      // Action-based update: strict +1 atomic increment or verified admin correction
+      allow update: if isValidAppId(appId) &&
+        isValidAppMetrics(incoming(), appId) && (
+          isAdmin() || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'downloads',
+              'views',
+              'shares',
+              'slideInteractions',
+              'updatedAt'
+            ]) &&
+            isBoundedMetricIncrement()
+          )
+        );
+
+      allow delete: if isValidAppId(appId) && isAdmin();
+    }
+  }
+}

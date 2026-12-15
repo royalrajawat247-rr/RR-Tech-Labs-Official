@@ -64,6 +64,19 @@ export interface SiteDictionary {
     sponsoredLabel: string;
     sponsoredTitle: string;
     sponsoredDesc: string;
+    analytics: {
+      heading: string;
+      subtitle: string;
+      liveLabel: string;
+      syncingLabel: string;
+      totalDownloads: string;
+      totalViews: string;
+      totalUsage: string;
+      totalShares: string;
+      downloadsShort: string;
+      usageShort: string;
+      sharesShort: string;
+    };
     items: Record<AppAnchorId, AppCopyItem>;
   };
   studio: {
@@ -227,6 +240,19 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       sponsoredLabel: 'Sponsored Partner',
       sponsoredTitle: 'Sponsored Partner',
       sponsoredDesc: '300 × 250 Adsterra Display Slot',
+      analytics: {
+        heading: 'Live App Downloads & Usage Analytics',
+        subtitle: 'Real-time cross-app launches, views, slide previews & shares',
+        liveLabel: 'Live Sync',
+        syncingLabel: 'Syncing...',
+        totalDownloads: 'App Launches / Downloads',
+        totalViews: 'App Views',
+        totalUsage: 'Total Usage',
+        totalShares: 'Total Shares',
+        downloadsShort: 'Downloads',
+        usageShort: 'Usage',
+        sharesShort: 'Shares',
+      },
       items: {
         app1: {
           id: 'app1',
@@ -610,6 +636,19 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       sponsoredLabel: 'प्रायोजित भागीदार',
       sponsoredTitle: 'प्रायोजित भागीदार',
       sponsoredDesc: '300 × 250 Adsterra विज्ञापन स्लॉट',
+      analytics: {
+        heading: 'लाइव ऐप डाउनलोड व उपयोग एनालिटिक्स',
+        subtitle: 'सभी 4 फ्लैगशिप ऐप्स के रियल-टाइम लॉन्च, व्यूज, स्लाइड व शेयर',
+        liveLabel: 'लाइव सिंक',
+        syncingLabel: 'सिंक हो रहा है...',
+        totalDownloads: 'ऐप लॉन्च / डाउनलोड',
+        totalViews: 'ऐप व्यूज़',
+        totalUsage: 'कुल उपयोग',
+        totalShares: 'कुल शेयर',
+        downloadsShort: 'डाउनलोड',
+        usageShort: 'उपयोग',
+        sharesShort: 'शेयर',
+      },
       items: {
         app1: {
           id: 'app1',

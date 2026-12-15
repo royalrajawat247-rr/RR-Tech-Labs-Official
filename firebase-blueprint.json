@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "AppMetric": {
+      "title": "AppMetric",
+      "description": "Aggregate real-time download, view, share, and slide interaction counters for a flagship RR Tech Labs app.",
+      "type": "object",
+      "properties": {
+        "appId": {
+          "type": "string",
+          "description": "Flagship application identifier matching catalog AppAnchorId.",
+          "enum": ["app1", "app2", "app3", "app4"],
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^app[1-4]$"
+        },
+        "downloads": {
+          "type": "integer",
+          "description": "Cumulative real-time app launches and install button activations."
+        },
+        "views": {
+          "type": "integer",
+          "description": "Cumulative real-time storefront detail and impression views."
+        },
+        "shares": {
+          "type": "integer",
+          "description": "Cumulative real-time Web Share activations for the application."
+        },
+        "slideInteractions": {
+          "type": "integer",
+          "description": "Cumulative real-time gallery carousel navigation interactions."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned timestamp of the most recent metric update."
+        }
+      },
+      "required": ["appId", "downloads", "views", "shares", "slideInteractions", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/appMetrics/{appId}": {
+      "schema": {
+        "$ref": "#/entities/AppMetric"
+      },
+      "description": "Publicly readable real-time usage and download counters for the 4 flagship apps (app1-app4), protected by strict +1 atomic increment rules."
+    }
+  }
+}

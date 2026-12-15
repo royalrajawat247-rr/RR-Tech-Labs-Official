@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { getLocalizedSlides } from '../data/appSlides';
+import {
+  getLocalizedSlides,
+} from '../data/appSlides';
 import type { ProductApp } from '../data/catalog';
 import type { LanguageCode } from '../data/i18n';
 import {
@@ -11,12 +13,12 @@ import {
   resolveSwipeDirection,
 } from '../utils/carousel';
 import type { TiltParallaxState } from '../utils/tiltParallax';
-import { AppPhoneFrame } from './AppPhoneScreens';
 
 interface AppSlideShowcaseProps {
   app: ProductApp;
   lang: LanguageCode;
   motionState: TiltParallaxState;
+  onSlideInteract?: () => void;
 }
 
 const TONE_BADGE_CLASSES: Record<
@@ -31,8 +33,14 @@ const TONE_BADGE_CLASSES: Record<
   rose: 'bg-rose-500/25 text-rose-100 border-rose-300/35',
 };
 
-export function AppSlideShowcase({ app, lang, motionState }: AppSlideShowcaseProps) {
+export function AppSlideShowcase({
+  app,
+  lang,
+  motionState,
+  onSlideInteract,
+}: AppSlideShowcaseProps) {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [failedSlides, setFailedSlides] = useState<Record<string, boolean>>({});
   const swipeStartX = useRef<number | null>(null);
 
   const slides = getLocalizedSlides(app.id, lang);
@@ -44,11 +52,13 @@ export function AppSlideShowcase({ app, lang, motionState }: AppSlideShowcasePro
   const goPrev = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     setSlideIdx((curr) => prevSlideIndex(curr, total));
+    onSlideInteract?.();
   };
 
   const goNext = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     setSlideIdx((curr) => nextSlideIndex(curr, total));
+    onSlideInteract?.();
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -85,26 +95,15 @@ export function AppSlideShowcase({ app, lang, motionState }: AppSlideShowcasePro
       onTouchEnd={handleTouchEnd}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      className="relative w-full bg-[#06080f] overflow-hidden border-b border-[var(--border-hairline)] select-none touch-pan-y flex flex-col"
+      className="relative w-full bg-slate-950 overflow-hidden border-b border-[var(--border-hairline)] select-none touch-pan-y flex flex-col"
     >
-      {/* Interactive Smartphone Studio Stage */}
+      {/* Interactive Stage (UI Template Cards for JobReady & PurePDF, Studio Photos for Vault & MusiAmp) */}
       <div className="relative h-[248px] sm:h-[264px] w-full overflow-hidden">
-        {/* Subtle Architectural Grid Mesh Backdrop */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
-
         {/* Top Bar Overlay: Screen Index Counter & Feature Stat */}
         <div className="absolute top-2.5 inset-x-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
           <span
             data-testid={`carousel-counter-${app.id}`}
-            className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums backdrop-blur-md bg-slate-950/75 text-white border border-white/20 shadow-xs"
+            className="px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold tabular-nums backdrop-blur-md bg-slate-950/80 text-white border border-white/25 shadow-xs"
           >
             {formatSlideCounter(safeIdx, total)}
           </span>
@@ -115,32 +114,61 @@ export function AppSlideShowcase({ app, lang, motionState }: AppSlideShowcasePro
           </span>
         </div>
 
-        {/* Horizontal 10-Slide Smartphone UI Track */}
+        {/* Horizontal 10-Slide Carousel Track */}
         <div
-          className="flex h-full pt-4 transition-transform duration-300 ease-out"
+          className="flex h-full transition-transform duration-300 ease-out"
           style={{
             width: `${total * 100}%`,
             transform: `translate3d(-${(safeIdx * 100) / total}%, 0, 0)`,
           }}
         >
-          {slides.map((slide) => (
-            <div
-              key={slide.id}
-              style={{
-                width: `${100 / total}%`,
-                transform: `translate3d(${motionState.bgX * 0.4}px, ${motionState.bgY * 0.4}px, 0)`,
-                transition: motionState.active
-                  ? 'transform 110ms ease-out'
-                  : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
-              }}
-              className="relative h-full shrink-0 overflow-hidden will-change-transform"
-            >
-              <AppPhoneFrame screenId={slide.id} lang={lang} />
-            </div>
-          ))}
+          {slides.map((slide) => {
+            const isFallback = failedSlides[slide.id] === true || !slide.image;
+
+            return (
+              <div
+                key={slide.id}
+                style={{
+                  width: `${100 / total}%`,
+                  transform: `translate3d(${motionState.bgX * 0.4}px, ${motionState.bgY * 0.4}px, 0)`,
+                  transition: motionState.active
+                    ? 'transform 110ms ease-out'
+                    : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+                }}
+                className="relative h-full shrink-0 overflow-hidden will-change-transform bg-slate-900"
+              >
+                {!isFallback && slide.image ? (
+                  <>
+                    <img
+                      src={slide.image}
+                      alt={`${slide.title} — ${slide.subtitle}`}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      onError={() =>
+                        setFailedSlides((prev) =>
+                          prev[slide.id] ? prev : { ...prev, [slide.id]: true }
+                        )
+                      }
+                      className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/35"
+                    />
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 to-indigo-950">
+                    <span className="font-display text-sm font-bold text-white">{slide.title}</span>
+                    <span className="text-[11px] text-slate-300 mt-1">{slide.stat}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Left / Right Arrow Navigation Buttons (Margin Positioned — Never Cover Phone Screen) */}
+        {/* Left / Right Arrow Navigation Buttons */}
         <button
           type="button"
           data-testid={`carousel-prev-${app.id}`}
@@ -198,6 +226,7 @@ export function AppSlideShowcase({ app, lang, motionState }: AppSlideShowcasePro
                 onClick={(e) => {
                   e.stopPropagation();
                   setSlideIdx(idx);
+                  onSlideInteract?.();
                 }}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   active

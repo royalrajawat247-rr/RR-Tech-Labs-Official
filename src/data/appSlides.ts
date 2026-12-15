@@ -2,28 +2,28 @@ import type { AppAnchorId } from '../utils/router';
 import type { LanguageCode } from './i18n';
 
 export type JobReadyScreenId =
-  | 'cv-home'
-  | 'cv-preview'
-  | 'cv-templates'
+  | 'cv-exec-blue'
+  | 'cv-tech-dev'
+  | 'cv-fresher'
+  | 'cv-banking'
   | 'cv-ats'
-  | 'cv-autofill'
-  | 'cv-cover'
+  | 'cv-designer'
+  | 'cv-govt'
   | 'cv-hindi'
-  | 'cv-pin'
-  | 'cv-export'
-  | 'cv-settings';
+  | 'cv-cover'
+  | 'cv-export';
 
 export type PurePdfScreenId =
-  | 'pdf-home'
   | 'pdf-scanner'
   | 'pdf-filter'
   | 'pdf-merge'
   | 'pdf-compress'
   | 'pdf-sign'
   | 'pdf-lock'
+  | 'pdf-batch'
   | 'pdf-ocr'
-  | 'pdf-viewer'
-  | 'pdf-vault';
+  | 'pdf-reorder'
+  | 'pdf-viewer';
 
 export type RoyalVaultScreenId =
   | 'vault-calc'
@@ -57,6 +57,8 @@ export type AppScreenId =
 
 export interface AppSlideSpec {
   id: AppScreenId;
+  renderMode: 'ui-card' | 'photo';
+  image?: string;
   accentTone: 'indigo' | 'emerald' | 'amber' | 'violet' | 'sky' | 'rose';
   en: { title: string; subtitle: string; stat: string };
   hi: { title: string; subtitle: string; stat: string };
@@ -65,291 +67,333 @@ export interface AppSlideSpec {
 export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
   app1: [
     {
-      id: 'cv-home',
+      id: 'cv-exec-blue',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
-        title: 'Create New Resume • 100% Offline',
-        subtitle: 'App Home dashboard with instant draft sync & zero ads',
-        stat: 'Home Hub',
+        title: 'Executive Corporate Blue CV',
+        subtitle: 'Executive workspace with polished resume on dark oak desk',
+        stat: 'Executive Desk',
       },
       hi: {
-        title: 'नया रिज्यूमे बनाएं • 100% ऑफलाइन',
-        subtitle: 'बिना विज्ञापन तुरंत रिज्यूमे निर्माण का होम डैशबोर्ड',
-        stat: 'होम हब',
+        title: 'एग्जीक्यूटिव कॉर्पोरेट ब्लू CV',
+        subtitle: 'डार्क ओक डेस्क पर तैयार प्रोफेशनल एग्जीक्यूटिव रिज्यूमे',
+        stat: 'कॉर्पोरेट डेस्क',
       },
     },
     {
-      id: 'cv-preview',
+      id: 'cv-tech-dev',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
-        title: 'Live Executive Resume Preview',
-        subtitle: 'Crisp A4 ATS-structured formatting with zero watermark',
-        stat: 'A4 Vector',
+        title: 'Modern Tech Developer CV',
+        subtitle: 'Minimalist developer laptop workspace with mechanical keyboard',
+        stat: 'Tech Workspace',
       },
       hi: {
-        title: 'लाइव एग्जीक्यूटिव रिज्यूमे प्रीव्यू',
-        subtitle: 'बिना वॉटरमार्क साफ A4 ATS-अनुकूल फॉर्मेटिंग',
-        stat: 'A4 वेक्टर',
+        title: 'मॉडर्न टेक डेवलपर CV',
+        subtitle: 'डेवलपर वर्कस्पेस और इंजीनियरिंग कोडिंग लैपटॉप सेटअप',
+        stat: 'टेक वर्कस्पेस',
       },
     },
     {
-      id: 'cv-templates',
-      accentTone: 'violet',
+      id: 'cv-fresher',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
       en: {
-        title: '16+ Pro Templates Grid Selector',
-        subtitle: 'Executive, Tech, Minimal & Academic layouts built in',
-        stat: '16+ Styles',
+        title: 'Minimalist Fresher Resume',
+        subtitle: 'Clean portfolio document with luxury pen and graduate credentials',
+        stat: 'Clean Portfolio',
       },
       hi: {
-        title: '16+ प्रो टेम्पलेट्स ग्रिड सेलेक्टर',
-        subtitle: 'एग्जीक्यूटिव, टेक, मिनिमल और अकादमिक लेआउट उपलब्ध',
-        stat: '16+ स्टाइल',
+        title: 'मिनिमलिस्ट फ्रेशर रिज्यूमे',
+        subtitle: 'क्लीन पोर्टफोलियो पेपर और फ्रेशर कैंडिडेट वर्कस्पेस',
+        stat: 'क्लीन पोर्टफोलियो',
+      },
+    },
+    {
+      id: 'cv-banking',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: {
+        title: 'Banking & Finance CV',
+        subtitle: 'Executive financial ledger charts, fountain pen and analytical reports',
+        stat: 'Finance Desk',
+      },
+      hi: {
+        title: 'बैंकिंग व फाइनेंस CV',
+        subtitle: 'वित्तीय विश्लेषक रिपोर्ट, पेन और फॉर्मल बैंकिंग वर्कस्पेस',
+        stat: 'फाइनेंस डेस्क',
       },
     },
     {
       id: 'cv-ats',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
-        title: '98% ATS Score Checker Gauge',
-        subtitle: 'Circular parser gauge grading keywords & section metrics',
-        stat: '98% ATS',
+        title: '98% ATS Score Analyzer Screen',
+        subtitle: 'Corporate recruitment interview panel reviewing ATS-verified resume',
+        stat: '98% ATS Match',
       },
       hi: {
-        title: '98% ATS स्कोर चेकर गेज',
-        subtitle: 'सर्कुलर मीटर से कीवर्ड मैच और पठनीयता स्कोर जांच',
-        stat: '98% ATS',
+        title: '98% ATS स्कोर एनालाइज़र स्क्रीन',
+        subtitle: 'रिक्रूटमेंट इंटरव्यू पैनल द्वारा रिज्यूमे प्रोफाइल रिव्यू',
+        stat: '98% ATS मैच',
       },
     },
     {
-      id: 'cv-autofill',
-      accentTone: 'amber',
+      id: 'cv-designer',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
       en: {
-        title: '1-Click Job Role Auto-Fill',
-        subtitle: 'Tailored bullet libraries for IT, Banking & Sales roles',
-        stat: 'IT · Bank · Sales',
+        title: 'Creative Designer CV',
+        subtitle: 'Designer studio desk with creative portfolio and architectural display',
+        stat: 'Designer Studio',
       },
       hi: {
-        title: '1-क्लिक जॉब रोल ऑटो-फिल',
-        subtitle: 'IT, बैंकिंग और सेल्स भूमिकाओं के लिए तैयार बुलेट पॉइंट्स',
-        stat: 'ऑटो-फिल',
+        title: 'क्रिएटिव डिज़ाइनर CV',
+        subtitle: 'डिज़ाइनर स्टूडियो डेस्क और आधुनिक पोर्टफोलियो सेटअप',
+        stat: 'स्टूडियो सेटअप',
       },
     },
     {
-      id: 'cv-cover',
+      id: 'cv-govt',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1586282391129-76a6df230234?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
-        title: 'Instant Cover Letter Generator',
-        subtitle: 'Matching typography letter paired with your active CV',
-        stat: '1-Tap Letter',
+        title: 'One-Page Govt / PSU Bio-Data',
+        subtitle: 'Official executive document on dark clipboard with sign-off pen',
+        stat: 'Govt Bio-Data',
       },
       hi: {
-        title: 'इंस्टेंट कवर लेटर जनरेटर',
-        subtitle: 'CV से मेल खाती स्टाइल में तुरंत कवर लेटर तैयार करें',
-        stat: 'कवर लेटर',
+        title: 'एक-पेज सरकारी / PSU बायो-डाटा',
+        subtitle: 'ऑफिशियल क्लिपबोर्ड पर तैयार औपचारिक सरकारी बायो-डाटा',
+        stat: 'PSU बायो-डाटा',
       },
     },
     {
       id: 'cv-hindi',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=900&q=80',
       accentTone: 'amber',
       en: {
-        title: 'Hindi / English Bilingual Switch',
-        subtitle: 'Switch resume headings & UI cleanly between EN & हिंदी',
-        stat: 'EN · हिंदी',
+        title: 'Bilingual हिंदी / English CV Preview',
+        subtitle: 'Executive meeting table with bilingual corporate resume review',
+        stat: 'Bilingual Desk',
       },
       hi: {
-        title: 'हिंदी / अंग्रेज़ी द्विभाषी स्विच',
-        subtitle: 'EN और हिंदी के बीच पूरा रिज्यूमे और ऐप इंटरफ़ेस बदलें',
-        stat: 'हिंदी · EN',
+        title: 'द्विभाषी हिंदी / English CV प्रीव्यू',
+        subtitle: 'कॉर्पोरेट मीटिंग में हिंदी और अंग्रेज़ी CV का अवलोकन',
+        stat: 'द्विभाषी डेस्क',
       },
     },
     {
-      id: 'cv-pin',
-      accentTone: 'rose',
+      id: 'cv-cover',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
       en: {
-        title: '4-Digit PIN Privacy Lock',
-        subtitle: 'Keep personal phone, email & salary drafts locked locally',
-        stat: '4-Digit PIN',
+        title: 'Cover Letter Template',
+        subtitle: 'Executive stationery letter, premium dark fountain pen and laptop',
+        stat: 'Executive Letter',
       },
       hi: {
-        title: '4-अंकीय पिन प्राइवेसी लॉक',
-        subtitle: 'निजी मोबाइल, ईमेल और रिज्यूमे ड्राफ्ट को पिन से सुरक्षित रखें',
-        stat: 'पिन लॉक',
+        title: 'कवर लेटर टेम्पलेट',
+        subtitle: 'फॉर्मल कवर लेटर, लग्जरी पेन और प्रोफेशनल स्टेशनरी',
+        stat: 'कवर लेटर',
       },
     },
     {
       id: 'cv-export',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
-        title: 'HD PDF Export & WhatsApp Share',
-        subtitle: '300 DPI PDF generation with 1-tap WhatsApp & Email dispatch',
-        stat: '300 DPI PDF',
+        title: 'Instant HD PDF Export Screen',
+        subtitle: 'Modern laptop displaying ready-to-dispatch 300 DPI vector PDF',
+        stat: '300 DPI Export',
       },
       hi: {
-        title: 'HD PDF एक्सपोर्ट व WhatsApp शेयर',
-        subtitle: '300 DPI PDF तैयार कर तुरंत WhatsApp या ईमेल से भेजें',
-        stat: 'सीधा शेयर',
-      },
-    },
-    {
-      id: 'cv-settings',
-      accentTone: 'sky',
-      en: {
-        title: 'Settings & RR Offline Guarantee',
-        subtitle: '100% device-only storage verified by RR Tech Labs',
-        stat: 'Zero Cloud',
-      },
-      hi: {
-        title: 'सेटिंग्स व RR ऑफलाइन गारंटी',
-        subtitle: 'RR Tech Labs द्वारा सत्यापित 100% लोकल डिवाइस स्टोरेज',
-        stat: 'ज़ीरो क्लाउड',
+        title: 'इंस्टेंट HD PDF एक्सपोर्ट स्क्रीन',
+        subtitle: 'लैपटॉप स्क्रीन पर तैयार 300 DPI वेक्टर PDF एक्सपोर्ट',
+        stat: 'HD PDF रेडी',
       },
     },
   ],
   app2: [
     {
-      id: 'pdf-home',
+      id: 'pdf-scanner',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1512758017271-d7b84c2113f1?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
-        title: 'Scan Document • Image to PDF',
-        subtitle: 'PurePDF Home hub for instant camera & gallery conversion',
-        stat: 'Scan Hub',
+        title: 'Auto-Edge Document Scanner',
+        subtitle: 'Smartphone optical scanning over paper documents on dark desk',
+        stat: 'Desk Scanner',
       },
       hi: {
-        title: 'स्कैन डॉक्यूमेंट • इमेज टू PDF',
-        subtitle: 'तुरंत कैमरा स्कैन और गैलरी से PDF बनाने का होम स्क्रीन',
-        stat: 'स्कैन हब',
-      },
-    },
-    {
-      id: 'pdf-scanner',
-      accentTone: 'indigo',
-      en: {
-        title: 'Live Camera Auto-Edge Laser Grid',
-        subtitle: 'Cyan-blue optical laser frame locking onto 4 paper corners',
-        stat: 'Edge Lock',
-      },
-      hi: {
-        title: 'लाइव कैमरा ऑटो-एज लेज़र ग्रिड',
-        subtitle: 'दस्तावेज़ के 4 कोनों को लॉक करने वाला नीला लेज़र स्कैनर',
-        stat: 'एज लॉक',
+        title: 'ऑटो-एज डॉक्यूमेंट स्कैनर',
+        subtitle: 'डार्क डेस्क पर स्मार्टफोन द्वारा कागज स्कैनिंग का सटीक दृश्य',
+        stat: 'ऑटो-एज स्कैन',
       },
     },
     {
       id: 'pdf-filter',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
-        title: 'Magic Color & Shadow Eraser',
-        subtitle: 'Instant contrast boost & ambient shadow cleanup preview',
-        stat: 'Shadow Erase',
+        title: 'Magic HD Color & B&W Filter',
+        subtitle: 'Fountain pen ink on crisp printed document with shadow removal',
+        stat: 'Magic Clarity',
       },
       hi: {
-        title: 'मैजिक कलर व शैडो इरेज़र फ़िल्टर',
-        subtitle: 'छाया हटाकर टेक्स्ट को क्रिस्टल-क्लियर बनाने वाला फ़िल्टर',
-        stat: 'शैडो इरेज़र',
+        title: 'मैजिक HD कलर व B&W फ़िल्टर',
+        subtitle: 'कागज़ पर स्याही की गहरी स्पष्टता और छाया रहित फ़िल्टर',
+        stat: 'क्रिस्टल क्लियर',
       },
     },
     {
       id: 'pdf-merge',
-      accentTone: 'amber',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
       en: {
-        title: 'Multi-Page Reorder & Merge',
-        subtitle: 'Drag-sort pages, rotate sheets & merge PDF packets offline',
-        stat: 'Page Sort',
+        title: 'Multi-Page PDF Merger',
+        subtitle: 'Neatly organized office folders and multi-sheet business packet',
+        stat: 'Multi-Page File',
       },
       hi: {
-        title: 'मल्टी-पेज रीऑर्डर व मर्ज मैनेजर',
-        subtitle: 'पेजों को क्रम में लगाएं, घुमाएं और अलग PDF जोड़ें',
-        stat: 'मर्ज मैनेजर',
+        title: 'मल्टी-पेज PDF मर्जर',
+        subtitle: 'व्यवस्थित ऑफिस फाइलें और कई पेजों का संयुक्त दस्तावेज',
+        stat: 'मल्टी-पेज फाइल',
       },
     },
     {
       id: 'pdf-compress',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1583521214690-73421a1829a9?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
-        title: 'Lossless Compressor (14 MB → 1.2 MB)',
-        subtitle: 'Shrink scan file size by 91% while keeping crisp text edges',
-        stat: '1.2 MB Fit',
+        title: 'Smart PDF File Compressor',
+        subtitle: 'Organized document binders compacted for fast digital sharing',
+        stat: '12MB → 800KB',
       },
       hi: {
-        title: 'लॉसलेस कम्प्रेसर (14 MB → 1.2 MB)',
-        subtitle: 'टेक्स्ट क्वालिटी बनाए रखते हुए फ़ाइल साइज 91% तक कम करें',
-        stat: '1.2 MB फिट',
+        title: 'स्मार्ट PDF फ़ाइल कम्प्रेसर',
+        subtitle: 'बड़े दस्तावेज़ों का गुणवत्ता बनाए रखते हुए हल्का डिजिटल आकार',
+        stat: '12MB → 800KB',
       },
     },
     {
       id: 'pdf-sign',
-      accentTone: 'indigo',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
       en: {
-        title: 'Vector E-Signature Ink Pad',
-        subtitle: 'Sign contracts & application forms directly on touch screen',
-        stat: 'E-Sign Pad',
+        title: 'Digital E-Signature Pad',
+        subtitle: 'Executive signing official legal agreement with premium pen',
+        stat: 'Legal E-Sign',
       },
       hi: {
-        title: 'वेक्टर ई-सिग्नेचर इंक पैड',
-        subtitle: 'स्क्रीन पर उंगली से सीधे हस्ताक्षर बनाएं और PDF पर लगाएं',
-        stat: 'ई-सिग्नेचर',
+        title: 'डिजिटल ई-सिग्नेचर पैड',
+        subtitle: 'लीगल एग्रीमेंट पर पेन से औपचारिक डिजिटल हस्ताक्षर',
+        stat: 'लीगल ई-साइन',
       },
     },
     {
       id: 'pdf-lock',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1555421689-491a97ff2040?auto=format&fit=crop&w=900&q=80',
       accentTone: 'rose',
       en: {
-        title: 'PDF Password & Encryption Lock',
-        subtitle: 'AES-256 document protection before sharing IDs or invoices',
-        stat: 'AES-256',
+        title: 'Password-Protected PDF Lock',
+        subtitle: 'Encrypted document vault security on modern executive laptop',
+        stat: 'AES-256 Vault',
       },
       hi: {
-        title: 'PDF पासवर्ड व एन्क्रिप्शन लॉक',
-        subtitle: 'शेयर करने से पहले दस्तावेज़ों को AES-256 पासवर्ड से लॉक करें',
-        stat: 'AES-256',
+        title: 'पासवर्ड-प्रोटेक्टेड PDF लॉक',
+        subtitle: 'लैपटॉप पर पासवर्ड-संरक्षित एन्क्रिप्टेड दस्तावेज़ वॉल्ट',
+        stat: 'AES-256 लॉक',
+      },
+    },
+    {
+      id: 'pdf-batch',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: {
+        title: 'Image-to-PDF Batch Converter',
+        subtitle: 'Modern desk with multi-device photo batch conversion layout',
+        stat: 'Batch Convert',
+      },
+      hi: {
+        title: 'इमेज-टू-PDF बैच कन्वर्टर',
+        subtitle: 'मल्टी-डिवाइस वर्कस्पेस में फोटो से एक क्लिक में PDF निर्माण',
+        stat: 'बैच कन्वर्ट',
       },
     },
     {
       id: 'pdf-ocr',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
-        title: 'Offline OCR Text Extractor',
-        subtitle: 'Copy editable text blocks directly from scanned pages locally',
-        stat: 'On-Device OCR',
+        title: 'OCR Text Extractor',
+        subtitle: 'Document analysis and offline character recognition workspace',
+        stat: '99.4% OCR Text',
       },
       hi: {
-        title: 'ऑफलाइन OCR टेक्स्ट एक्सट्रैक्टर',
-        subtitle: 'स्कैन किए गए पन्नों से टेक्स्ट निकालकर सीधे कॉपी करें',
-        stat: 'लोकल OCR',
+        title: 'OCR टेक्स्ट एक्सट्रैक्टर',
+        subtitle: 'दस्तावेज़ से ऑफलाइन टेक्स्ट स्कैन और निष्कर्षण कार्यप्रणाली',
+        stat: '99.4% OCR',
+      },
+    },
+    {
+      id: 'pdf-reorder',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: {
+        title: 'Page Reorder & Rotate Tool',
+        subtitle: 'Organized documents and sheets sequenced on dark desk',
+        stat: 'Rotate & Sort',
+      },
+      hi: {
+        title: 'पेज रीऑर्डर व रोटेट टूल',
+        subtitle: 'डार्क डेस्क पर दस्तावेज़ पन्नों का सही क्रम और रोटेशन',
+        stat: 'रोटेट व सॉर्ट',
       },
     },
     {
       id: 'pdf-viewer',
-      accentTone: 'violet',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
       en: {
         title: 'Zero-Watermark HD PDF Viewer',
-        subtitle: 'Clean edge-to-edge reader with dark/day reading clarity',
-        stat: 'No Watermark',
+        subtitle: 'Pristine office tablet displaying full-page vector document',
+        stat: 'Clean HD Viewer',
       },
       hi: {
         title: 'ज़ीरो-वॉटरमार्क HD PDF व्यूअर',
-        subtitle: 'बिना किसी लोगो या वॉटरमार्क के साफ और शार्प PDF रीडर',
-        stat: 'वॉटरमार्क-मुक्त',
-      },
-    },
-    {
-      id: 'pdf-vault',
-      accentTone: 'amber',
-      en: {
-        title: 'Offline File Vault & Settings',
-        subtitle: 'Private folder sandbox with zero third-party cloud telemetry',
-        stat: '100% Private',
-      },
-      hi: {
-        title: 'ऑफलाइन फ़ाइल वॉल्ट व सेटिंग्स',
-        subtitle: 'बिना क्लाउड सिंक के पूरी तरह सुरक्षित लोकल दस्तावेज़ वॉल्ट',
-        stat: '100% प्राइवेट',
+        subtitle: 'टैबलेट पर विज्ञापन और वॉटरमार्क रहित क्रिस्टल स्पष्ट PDF डिस्प्ले',
+        stat: 'HD रीडर',
       },
     },
   ],
   app3: [
     {
       id: 'vault-calc',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1648201637025-1c77b9be3013?auto=format&fit=crop&w=900&q=80',
       accentTone: 'amber',
       en: {
         title: 'Surface Scientific Calculator',
@@ -364,6 +408,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-pin',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1598912592915-26ac8f20d44e?auto=format&fit=crop&w=900&q=80',
       accentTone: 'violet',
       en: {
         title: 'Secret 4-Digit PIN Unlock',
@@ -378,6 +424,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-photos',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1668930185267-1f3c19851b5b?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
         title: 'Hidden Encrypted Photo Gallery',
@@ -392,6 +440,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-video',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1768839722988-91767bb82b10?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
         title: 'Private Offline Video Player',
@@ -406,6 +456,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-notes',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
         title: 'Secret Notes & Password Manager',
@@ -420,6 +472,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-decoy',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1582139329536-e7284fece509?auto=format&fit=crop&w=900&q=80',
       accentTone: 'amber',
       en: {
         title: 'Dual-PIN Decoy Space Setup',
@@ -434,6 +488,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-panic',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1618060932014-4deda4932554?auto=format&fit=crop&w=900&q=80',
       accentTone: 'rose',
       en: {
         title: 'Panic Shake-to-Lock Security',
@@ -448,6 +504,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-theme',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1584433144859-1fc3ab64a957?auto=format&fit=crop&w=900&q=80',
       accentTone: 'violet',
       en: {
         title: 'One-Tap 3D Theme Switch',
@@ -462,6 +520,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-lang',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1603985529862-9e12198c9a60?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
         title: 'Bilingual Hindi / English Settings',
@@ -476,6 +536,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'vault-aes',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1615985250204-b48c0936d4fc?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
         title: 'AES-256 & Zero-Cloud Guarantee',
@@ -492,6 +554,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
   app4: [
     {
       id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80',
       accentTone: 'violet',
       en: {
         title: '3D Holographic Vinyl Turntable',
@@ -506,6 +570,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
         title: 'Hardware 5-Band Pro Equalizer',
@@ -520,6 +586,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
         title: '8D Auto-Pan Spatial Audio',
@@ -534,6 +602,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1574169411236-be48f751eb90?auto=format&fit=crop&w=900&q=80',
       accentTone: 'amber',
       en: {
         title: '200% Mega Bass & Preamp Booster',
@@ -548,6 +618,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-fft',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1485120750507-a3bf477acd63?auto=format&fit=crop&w=900&q=80',
       accentTone: 'violet',
       en: {
         title: 'Real-Time 3D FFT Spectrum Visualizer',
@@ -562,6 +634,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-scanner',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1535406208535-1429839cfd13?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
         title: 'Instant Local Music Library Scanner',
@@ -576,6 +650,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-presets',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=900&q=80',
       accentTone: 'amber',
       en: {
         title: 'VIP DJ Sound Presets',
@@ -590,6 +666,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-timer',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
       en: {
         title: 'Smart Sleep Timer & Playback Speed',
@@ -604,6 +682,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-themes',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1483412033650-1015ddeb83d1?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
       en: {
         title: '3-Mode Live Themes & Bilingual UI',
@@ -618,6 +698,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
     },
     {
       id: 'musi-privacy',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
       en: {
         title: '100% Offline & Zero-Cloud Privacy',
@@ -636,6 +718,8 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
 export function getLocalizedSlides(appId: AppAnchorId, lang: LanguageCode) {
   return APP_SLIDES[appId].map((s) => ({
     id: s.id,
+    renderMode: s.renderMode,
+    image: s.image,
     accentTone: s.accentTone,
     ...s[lang],
   }));

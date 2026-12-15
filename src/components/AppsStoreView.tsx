@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, ExternalLink, Sparkles, X } from 'lucide-react';
+import { Check, ExternalLink, Share2, Sparkles, X } from 'lucide-react';
 import { OFFICIAL_APPS, type AppCategory, type ProductApp } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
+import {
+  trackAppMetric,
+  trackSessionAppViews,
+} from '../services/appAnalyticsService';
 import type { AppAnchorId } from '../utils/router';
+import { shareContent } from '../utils/share';
 import {
   computeTiltParallax,
   REST_TILT_PARALLAX,
@@ -90,7 +95,12 @@ function TiltProductCard({
       />
 
       {/* Interactive 10-Slide Swipeable Feature Showcase Carousel */}
-      <AppSlideShowcase app={app} lang={lang} motionState={motionState} />
+      <AppSlideShowcase
+        app={app}
+        lang={lang}
+        motionState={motionState}
+        onSlideInteract={() => void trackAppMetric(app.id, 'slideInteractions')}
+      />
 
       {/* Card Body with Forward Parallax Depth Layer */}
       <div
@@ -139,14 +149,14 @@ function TiltProductCard({
           ))}
         </ul>
 
-        <div className="mt-4 pt-3 border-t border-[var(--border-hairline)]">
+        <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center gap-2">
           {app.comingSoon ? (
             <button
               type="button"
               disabled
               aria-disabled="true"
               data-testid={`coming-soon-app-${app.id}`}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-purple-400/60 bg-gradient-to-r from-purple-600/20 via-fuchsia-500/15 to-amber-500/20 text-[var(--ink-primary)] shadow-[0_0_18px_rgba(168,85,247,0.28)] cursor-not-allowed whitespace-nowrap"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-purple-400/60 bg-gradient-to-r from-purple-600/20 via-fuchsia-500/15 to-amber-500/20 text-[var(--ink-primary)] shadow-[0_0_18px_rgba(168,85,247,0.28)] cursor-not-allowed whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
               <span className="truncate">{copy.apps.comingSoonBtn}</span>
@@ -157,13 +167,33 @@ function TiltProductCard({
               target="_blank"
               rel="noopener noreferrer"
               data-testid={`launch-app-${app.id}`}
-              onClick={() => onLaunch(app)}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition-colors whitespace-nowrap"
+              onClick={() => {
+                void trackAppMetric(app.id, 'downloads');
+                onLaunch(app);
+              }}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition-colors whitespace-nowrap"
             >
               <span>{copy.apps.launchBtn}</span>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
           )}
+          <button
+            type="button"
+            data-testid={`share-app-${app.id}`}
+            onClick={async () => {
+              void trackAppMetric(app.id, 'shares');
+              await shareContent({
+                title: `${localized.name} — RR Tech Labs`,
+                text: localized.tagline,
+                url: app.liveUrl || window.location.href,
+              });
+            }}
+            aria-label={`Share ${localized.name}`}
+            className="inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] hover:border-[var(--accent)] text-[var(--ink-primary)] transition-colors cursor-pointer shrink-0"
+            title="Share App"
+          >
+            <Share2 className="w-4 h-4 text-[var(--accent-ink)]" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </article>
@@ -176,6 +206,10 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
     if (!initialAnchor) return null;
     return OFFICIAL_APPS.find((a) => a.id === initialAnchor) ?? null;
   });
+
+  useEffect(() => {
+    trackSessionAppViews();
+  }, []);
 
   useEffect(() => {
     if (initialAnchor) {
@@ -281,6 +315,7 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
                 href={selectedApp.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => void trackAppMetric(selectedApp.id, 'downloads')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white whitespace-nowrap shrink-0"
               >
                 <span>{copy.apps.launchBtn}</span>

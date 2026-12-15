@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RR Tech Labs — Precision Software &amp; 3D WebGL Studio</title>
+    <meta
+      name="description"
+      content="Explore RR Tech Labs, a Digital-First Software Studio founded by Royal Rajawat (India · Global Operations). Discover free offline-first apps and real-time 3D WebGL models."
+    />
+    <meta
+      name="keywords"
+      content="RR Tech Labs, Royal Rajawat, JobReady CV Maker, Pure PDF Scanner, Royal Calculator Vault, 3D WebGL Studio, Digital-First Software Studio"
+    />
+    <meta name="author" content="Royal Rajawat, RR Tech Labs" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RR Tech Labs" />
+    <meta property="og:title" content="RR Tech Labs — Precision Software &amp; 3D WebGL Studio" />
+    <meta
+      property="og:description"
+      content="Official corporate showcase, offline-first app store, and interactive Three.js 3D studio by RR Tech Labs and Founder Royal Rajawat."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="RR Tech Labs — Precision Software &amp; 3D WebGL Studio" />
+    <meta
+      name="twitter:description"
+      content="Offline-first productivity and privacy tools engineered by RR Tech Labs (Founder: Royal Rajawat) — Digital-First Software Studio • India (Global Operations)."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "#organization",
+            "name": "RR Tech Labs",
+            "founder": {
+              "@type": "Person",
+              "name": "Royal Rajawat",
+              "jobTitle": "Founder & Principal Architect"
+            },
+            "email": "royalrajawat247@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressCountry": "IN"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "name": "RR Tech Labs",
+            "publisher": { "@id": "#organization" },
+            "description": "Corporate web platform, official app store, and real-time 3D WebGL model studio."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "JobReady CV Maker",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Android, Web",
+            "author": { "@id": "#organization" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Pure PDF Scanner & Editor",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Android",
+            "author": { "@id": "#organization" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Royal Calculator Vault",
+            "applicationCategory": "SecurityApplication",
+            "operatingSystem": "Android",
+            "author": { "@id": "#organization" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('rr-visual-theme') || 'light';
+          if (theme !== 'light' && theme !== 'amoled' && theme !== 'royal-gold') {
+            theme = 'light';
+          }
+          document.documentElement.setAttribute('data-visual-theme', theme);
+          if (theme === 'amoled' || theme === 'royal-gold') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[var(--accent)] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

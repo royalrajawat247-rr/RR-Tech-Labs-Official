@@ -1,0 +1,8 @@
+{
+  "name": "RR Tech Labs",
+  "description": "Official corporate platform, offline app store, and interactive WebGL 3D studio for RR Tech Labs, founded by Royal Rajawat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

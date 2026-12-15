@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Theme 3 (Default): Clean Royal Daylight Studio (White, Pearl & Golden Light) */
+    --bg-canvas: #faf8f4;
+    --bg-surface: #ffffff;
+    --bg-surface-muted: rgba(248, 250, 252, 0.78);
+    --ink-primary: #0f172a;
+    --ink-muted: #475569;
+    --border-hairline: rgba(148, 163, 184, 0.34);
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: rgba(245, 158, 11, 0.12);
+    --accent-ink: #4338ca;
+    --theme-glow: 0 12px 32px -14px rgba(15, 23, 42, 0.14);
+    --glass-nav: rgba(255, 255, 255, 0.68);
+    --glass-surface: rgba(255, 255, 255, 0.62);
+    --glass-edge: rgba(255, 255, 255, 0.94);
+    --glass-edge-accent: rgba(245, 158, 11, 0.38);
+  }
+
+  /* Theme 1: Cosmic Universe (Deep Space, Purple & Gold Nebula) */
+  html[data-visual-theme="amoled"] {
+    --bg-canvas: #03010a;
+    --bg-surface: #0b081a;
+    --bg-surface-muted: rgba(20, 14, 42, 0.65);
+    --ink-primary: #f8fafc;
+    --ink-muted: #cbd5e1;
+    --border-hairline: rgba(168, 85, 247, 0.3);
+    --accent: #a855f7;
+    --accent-hover: #9333ea;
+    --accent-soft: rgba(168, 85, 247, 0.18);
+    --accent-ink: #d8b4fe;
+    --theme-glow: 0 14px 38px -12px rgba(168, 85, 247, 0.34);
+    --glass-nav: rgba(7, 4, 18, 0.64);
+    --glass-surface: rgba(12, 9, 28, 0.54);
+    --glass-edge: rgba(255, 255, 255, 0.18);
+    --glass-edge-accent: rgba(192, 132, 252, 0.52);
+  }
+
+  /* Theme 2: Falling Golden & Emerald Leaves (Deep Emerald-Black) */
+  html[data-visual-theme="royal-gold"] {
+    --bg-canvas: #02120c;
+    --bg-surface: #051c13;
+    --bg-surface-muted: rgba(8, 36, 25, 0.68);
+    --ink-primary: #f7faf8;
+    --ink-muted: #b7d7c8;
+    --border-hairline: rgba(52, 211, 153, 0.28);
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-soft: rgba(245, 158, 11, 0.16);
+    --accent-ink: #fbbf24;
+    --theme-glow: 0 14px 38px -12px rgba(16, 185, 129, 0.28);
+    --glass-nav: rgba(3, 18, 12, 0.66);
+    --glass-surface: rgba(5, 26, 18, 0.54);
+    --glass-edge: rgba(251, 191, 36, 0.24);
+    --glass-edge-accent: rgba(52, 211, 153, 0.48);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glass-nav {
+    background-color: var(--glass-nav);
+    backdrop-filter: blur(16px) saturate(165%);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    border-color: var(--border-hairline);
+    box-shadow: inset 0 1px 0 var(--glass-edge), var(--theme-glow);
+  }
+
+  .theme-surface {
+    position: relative;
+    background-color: var(--glass-surface);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border-color: var(--border-hairline);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+      var(--theme-glow);
+  }
+
+  .theme-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0 12px auto 12px;
+    height: 1px;
+    pointer-events-none: none;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--glass-edge-accent) 30%,
+      var(--glass-edge) 50%,
+      var(--glass-edge-accent) 70%,
+      transparent 100%
+    );
+    opacity: 0.9;
+  }
+}
+
+/* 3D Cosmic Galaxy / Lotus-Atom Orb Icon Animations */
+.orb-orbit-cw {
+  transform-origin: 18px 18px;
+  animation: orbSpinCw 9s linear infinite;
+}
+
+.orb-orbit-ccw {
+  transform-origin: 18px 18px;
+  animation: orbSpinCcw 13s linear infinite;
+}
+
+.orb-core-pulse {
+  transform-origin: 18px 18px;
+  animation: orbCorePulse 3.6s ease-in-out infinite;
+}
+
+/* Robot Head Assistant Floating Orb Pulse & Bounce Animations */
+.robot-orb-floating {
+  animation: robotOrbBounce 3.2s ease-in-out infinite, robotOrbGlowPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes robotOrbBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes robotOrbGlowPulse {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.5), 0 0 30px rgba(99, 102, 241, 0.35), 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 28px rgba(168, 85, 247, 0.9), 0 0 48px rgba(245, 158, 11, 0.6), 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@keyframes orbSpinCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbSpinCcw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes orbCorePulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-orbit-cw,
+  .orb-orbit-ccw,
+  .orb-core-pulse,
+  .robot-orb-floating {
+    animation: none;
+  }
+}

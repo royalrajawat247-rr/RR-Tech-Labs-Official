@@ -2,8 +2,17 @@ import type { AppAnchorId } from './router';
 
 export type AppMetricField = 'downloads' | 'views' | 'shares' | 'slideInteractions';
 
-export const FLAGSHIP_APP_IDS: readonly AppAnchorId[] = ['app1', 'app2', 'app3', 'app4'] as const;
-export const APP_ID_PATTERN = /^app[1-4]$/;
+export const FLAGSHIP_APP_IDS: readonly AppAnchorId[] = [
+  'app1',
+  'app2',
+  'app3',
+  'app4',
+  'app5',
+  'app6',
+  'app7',
+  'app8',
+] as const;
+export const APP_ID_PATTERN = /^app[1-8]$/;
 
 export interface AppAnalyticsRecord {
   appId: AppAnchorId;
@@ -59,6 +68,10 @@ export function createDefaultAnalyticsMap(): AppAnalyticsMap {
     app2: createEmptyAppMetric('app2'),
     app3: createEmptyAppMetric('app3'),
     app4: createEmptyAppMetric('app4'),
+    app5: createEmptyAppMetric('app5'),
+    app6: createEmptyAppMetric('app6'),
+    app7: createEmptyAppMetric('app7'),
+    app8: createEmptyAppMetric('app8'),
   };
 }
 
@@ -141,6 +154,10 @@ export function computeAnalyticsSummary(map: AppAnalyticsMap): AppAnalyticsSumma
     app2: 0,
     app3: 0,
     app4: 0,
+    app5: 0,
+    app6: 0,
+    app7: 0,
+    app8: 0,
   };
 
   for (const id of FLAGSHIP_APP_IDS) {

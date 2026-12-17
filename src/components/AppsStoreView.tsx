@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ExternalLink, Share2, Sparkles, X } from 'lucide-react';
+import { Check, Compass, ExternalLink, Share2, Sparkles, X } from 'lucide-react';
 import { OFFICIAL_APPS, type AppCategory, type ProductApp } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import {
@@ -9,11 +9,16 @@ import {
 import type { AppAnchorId } from '../utils/router';
 import { shareContent } from '../utils/share';
 import {
+  TOUR_STORAGE_KEY,
+  shouldAutoShowTour,
+} from '../utils/storeTour';
+import {
   computeTiltParallax,
   REST_TILT_PARALLAX,
   type TiltParallaxState,
 } from '../utils/tiltParallax';
 import { AppSlideShowcase } from './AppSlideShowcase';
+import { AppStoreTourModal } from './AppStoreTourModal';
 
 interface AppsStoreViewProps {
   initialAnchor: AppAnchorId | null;
@@ -202,6 +207,7 @@ function TiltProductCard({
 
 export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps) {
   const [filter, setFilter] = useState<AppCategory>('all');
+  const [isTourOpen, setIsTourOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState<ProductApp | null>(() => {
     if (!initialAnchor) return null;
     return OFFICIAL_APPS.find((a) => a.id === initialAnchor) ?? null;
@@ -209,6 +215,14 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
 
   useEffect(() => {
     trackSessionAppViews();
+    try {
+      const completed = localStorage.getItem(TOUR_STORAGE_KEY) === 'true';
+      if (shouldAutoShowTour(completed)) {
+        setIsTourOpen(true);
+      }
+    } catch {
+      // safe fallback if storage is restricted
+    }
   }, []);
 
   useEffect(() => {
@@ -230,7 +244,7 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
       aria-labelledby="apps-store-heading"
       className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
     >
-      {/* Page Header & Category Filter */}
+      {/* Page Header, Guided Tour Trigger & Category Filter */}
       <div className="flex flex-col gap-3.5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
@@ -247,34 +261,47 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
           </p>
         </div>
 
-        {/* Interactive Category Tabs */}
-        <div
-          role="group"
-          aria-label="Filter applications by category"
-          className="inline-flex flex-wrap items-center p-1 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] self-start md:self-auto"
-        >
-          {(
-            [
-              { id: 'all', label: copy.apps.filters.all },
-              { id: 'productivity', label: copy.apps.filters.productivity },
-              { id: 'privacy', label: copy.apps.filters.privacy },
-              { id: 'audio', label: copy.apps.filters.audio },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              aria-pressed={filter === tab.id}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                filter === tab.id
-                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          {/* Guided Tour Launcher Button */}
+          <button
+            type="button"
+            data-testid="start-apps-tour-btn"
+            onClick={() => setIsTourOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-500/35 bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Compass className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
+            <span>{lang === 'hi' ? 'ऐप स्टोर टूर' : 'Take Guided Tour'}</span>
+          </button>
+
+          {/* Interactive Category Tabs */}
+          <div
+            role="group"
+            aria-label="Filter applications by category"
+            className="inline-flex flex-wrap items-center p-1 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]"
+          >
+            {(
+              [
+                { id: 'all', label: copy.apps.filters.all },
+                { id: 'productivity', label: copy.apps.filters.productivity },
+                { id: 'privacy', label: copy.apps.filters.privacy },
+                { id: 'audio', label: copy.apps.filters.audio },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                aria-pressed={filter === tab.id}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  filter === tab.id
+                    ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -373,6 +400,17 @@ export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps)
           </p>
         </aside>
       </div>
+
+      {/* Interactive Guided Product Tour Modal */}
+      <AppStoreTourModal
+        isOpen={isTourOpen}
+        onClose={() => setIsTourOpen(false)}
+        onSelectApp={(appId) => {
+          const found = OFFICIAL_APPS.find((a) => a.id === appId);
+          if (found) setSelectedApp(found);
+        }}
+        lang={lang}
+      />
     </section>
   );
 }

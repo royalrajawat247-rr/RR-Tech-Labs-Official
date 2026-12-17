@@ -713,6 +713,142 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
       },
     },
   ],
+  app5: [
+    {
+      id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: { title: '3D Glossy Ludo Board', subtitle: 'Immersive 3D physics dice roll and colorful pawns', stat: '3D Physics' },
+      hi: { title: '3D ग्लॉसी लूडो बोर्ड', subtitle: 'इमर्सिव 3D भौतिकी पासा और रंगीन गोटियां', stat: '3D फिजिक्स' }
+    },
+    {
+      id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'Local Pass-and-Play', subtitle: 'Up to 4 players on a single device without internet', stat: '4 Players' },
+      hi: { title: 'लोकल पास-एंड-प्ले', subtitle: 'बिना इंटरनेट एक ही डिवाइस पर 4 खिलाड़ी', stat: '4 खिलाड़ी' }
+    },
+    {
+      id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: 'Royal Gold & Neon Boards', subtitle: 'Stunning customizable themes and smooth animations', stat: 'Gold Themes' },
+      hi: { title: 'रॉयल गोल्ड और नियॉन बोर्ड्स', subtitle: 'आकर्षक कस्टमाइज़ेबल थीम और स्मूथ एनिमेशन', stat: 'गोल्ड थीम' }
+    },
+    {
+      id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Zero Interruptions', subtitle: 'Ad-free match sequences and high-speed local play', stat: 'Zero Ads' },
+      hi: { title: 'शून्य व्यवधान', subtitle: 'बिنا विज्ञापन के सुचारू मैच और लोकल प्ले', stat: 'ज़ीरो विज्ञापन' }
+    },
+  ],
+  app6: [
+    {
+      id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: { title: 'Vedic Janam Kundli', subtitle: 'Precise astrological calculations and Dasha charts', stat: 'Vedic Charts' },
+      hi: { title: 'वैदिक जन्म कुंडली', subtitle: 'सटीक ज्योतिषीय गणना और दशा चार्ट', stat: 'वैदिक चार्ट' }
+    },
+    {
+      id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: 'Daily Horoscope & Tarot', subtitle: 'Personal daily forecasts and tarot card draws', stat: 'Daily Tarot' },
+      hi: { title: 'दैनिक राशिफल व टैरो', subtitle: 'व्यक्तिगत दैनिक भविष्यवाणियां और टैरो कार्ड', stat: 'दैनिक टैरो' }
+    },
+    {
+      id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: '100% Offline Ephemeris', subtitle: 'Complete astrological data custody on device', stat: 'Offline Core' },
+      hi: { title: '100% ऑफलाइन पंचांग', subtitle: 'डिवाइस पर संपूर्ण ज्योतिषीय डेटा सुरक्षा', stat: 'ऑफलाइन कोर' }
+    },
+    {
+      id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'Bilingual Predictions', subtitle: 'Insightful readings in Hindi, Sanskrit & English', stat: 'हिंदी / EN' },
+      hi: { title: 'द्विभाषी भविष्यवाणियां', subtitle: 'हिंदी, संस्कृत और अंग्रेजी में सटीक मार्गदर्शन', stat: 'हिंदी / EN' }
+    },
+  ],
+  app7: [
+    {
+      id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1595078475328-1ab05d0a6a0e?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: 'QR Code & Barcode Scanner', subtitle: 'Lightning-fast optical scanner for everyday codes', stat: 'QR Scanner' },
+      hi: { title: 'QR कोड व बारकोड स्कैनर', subtitle: 'दैनिक उपयोग के लिए सुपर-फास्ट ऑप्टिकल स्कैनर', stat: 'QR स्कैनर' }
+    },
+    {
+      id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1583521214690-73421a1829a9?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Batch Image Compressor', subtitle: 'Quickly compress and convert image formats locally', stat: 'Batch Compressor' },
+      hi: { title: 'बैच इमेज कम्प्रेसर', subtitle: 'स्थानीय रूप से छवियों को तेज़ी से कंप्रेस करें', stat: 'कम्प्रेसर' }
+    },
+    {
+      id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: { title: 'GST & Financial Calculators', subtitle: 'Precision unit converter, GST and EMI tools', stat: 'GST & EMI' },
+      hi: { title: 'GST व फाइनेंशियल कैलकुलेटर', subtitle: 'सटीक यूनिट कन्वर्टर, GST और EMI उपकरण', stat: 'GST व EMI' }
+    },
+    {
+      id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'Lightweight Native Suite', subtitle: 'Zero battery drain and instant offline utility launch', stat: 'Zero Bloat' },
+      hi: { title: 'लाइटवेट नेटिव सुइट', subtitle: 'शून्य बैटरी खपत और तुरंत ऑफलाइन लॉन्च', stat: 'ज़ीरो ब्लोट' }
+    },
+  ],
+  app8: [
+    {
+      id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: 'Biometric Lock Simulation', subtitle: 'Advanced security defense and intruder snapshot', stat: 'Biometric Shield' },
+      hi: { title: 'बायोमेट्रिक लॉक सिमुलेशन', subtitle: 'उन्नत सुरक्षा रक्षा और घुसपैठिए की तस्वीर', stat: 'बायोमेट्रिक शील्ड' }
+    },
+    {
+      id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'AES-256 App Locker', subtitle: 'Protect social, messaging and banking applications', stat: 'AES-256 Lock' },
+      hi: { title: 'AES-256 ऐप लॉकर', subtitle: 'सोशल, मैसेजिंग और बैंकिंग ऐप्स की सुरक्षा', stat: 'AES-256 लॉक' }
+    },
+    {
+      id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: 'Cyber Shield Themes', subtitle: 'Customizable protective skins and alert tones', stat: 'Shield Themes' },
+      hi: { title: 'साइबर शील्ड थीम', subtitle: 'कस्टमाइज़ेबल सुरक्षा स्किन और अलर्ट टोन', stat: 'शील्ड थीम' }
+    },
+    {
+      id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Zero Telemetry Privacy', subtitle: 'Complete local control with no external tracking', stat: 'Zero Telemetry' },
+      hi: { title: 'शून्य टेलीमेट्री प्राइवेसी', subtitle: 'बिना बाहरी ट्रैकिंग के पूर्ण स्थानीय नियंत्रण', stat: 'ज़ीरो टेलीमेट्री' }
+    },
+  ],
 };
 
 export function getLocalizedSlides(appId: AppAnchorId, lang: LanguageCode) {

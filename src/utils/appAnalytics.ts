@@ -11,8 +11,12 @@ export const FLAGSHIP_APP_IDS: readonly AppAnchorId[] = [
   'app6',
   'app7',
   'app8',
+  'app9',
+  'app10',
+  'app11',
+  'app12',
 ] as const;
-export const APP_ID_PATTERN = /^app[1-8]$/;
+export const APP_ID_PATTERN = /^app([1-9]|1[0-2])$/;
 
 export interface AppAnalyticsRecord {
   appId: AppAnchorId;
@@ -72,6 +76,10 @@ export function createDefaultAnalyticsMap(): AppAnalyticsMap {
     app6: createEmptyAppMetric('app6'),
     app7: createEmptyAppMetric('app7'),
     app8: createEmptyAppMetric('app8'),
+    app9: createEmptyAppMetric('app9'),
+    app10: createEmptyAppMetric('app10'),
+    app11: createEmptyAppMetric('app11'),
+    app12: createEmptyAppMetric('app12'),
   };
 }
 
@@ -158,6 +166,10 @@ export function computeAnalyticsSummary(map: AppAnalyticsMap): AppAnalyticsSumma
     app6: 0,
     app7: 0,
     app8: 0,
+    app9: 0,
+    app10: 0,
+    app11: 0,
+    app12: 0,
   };
 
   for (const id of FLAGSHIP_APP_IDS) {
@@ -187,3 +199,53 @@ export function formatMetricCount(value: number): string {
   }
   return safe.toLocaleString('en-US');
 }
+
+export type AnalyticsSortKey = 'catalog' | 'downloads' | 'views' | 'engagement';
+export type AnalyticsStatusFilter = 'all' | 'live' | 'upcoming';
+
+export function applyOptimisticMetricIncrement(
+  map: AppAnalyticsMap,
+  appId: AppAnchorId,
+  field: AppMetricField
+): AppAnalyticsMap {
+  if (!isValidFlagshipAppId(appId)) return map;
+  const current = map[appId] ?? createEmptyAppMetric(appId);
+  return {
+    ...map,
+    [appId]: {
+      ...current,
+      [field]: sanitizeMetricCount(current[field]) + 1,
+      updatedAtMs: Date.now(),
+    },
+  };
+}
+
+export function sortAppIdsByMetric<T extends { id: AppAnchorId; comingSoon?: boolean }>(
+  apps: readonly T[],
+  metrics: AppAnalyticsMap,
+  statusFilter: AnalyticsStatusFilter,
+  sortBy: AnalyticsSortKey
+): T[] {
+  const filtered = apps.filter((app) => {
+    if (statusFilter === 'live') return !app.comingSoon;
+    if (statusFilter === 'upcoming') return Boolean(app.comingSoon);
+    return true;
+  });
+
+  if (sortBy === 'catalog') {
+    return filtered;
+  }
+
+  return [...filtered].sort((a, b) => {
+    const recA = metrics[a.id];
+    const recB = metrics[b.id];
+    if (sortBy === 'downloads') {
+      return recB.downloads - recA.downloads || getRecordTotalUsage(recB) - getRecordTotalUsage(recA);
+    }
+    if (sortBy === 'views') {
+      return recB.views - recA.views || getRecordTotalUsage(recB) - getRecordTotalUsage(recA);
+    }
+    return getRecordTotalUsage(recB) - getRecordTotalUsage(recA);
+  });
+}
+

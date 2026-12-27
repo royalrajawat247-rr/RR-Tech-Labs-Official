@@ -111,7 +111,6 @@
     position: absolute;
     inset: 0 12px auto 12px;
     height: 1px;
-    pointer-events-none: none;
     pointer-events: none;
     background: linear-gradient(
       90deg,
@@ -123,6 +122,65 @@
     );
     opacity: 0.9;
   }
+
+  .smoked-card-hover {
+    transition:
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 280ms ease,
+      box-shadow 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .smoked-card-hover:hover {
+    transform: translateY(-3px);
+    border-color: rgba(192, 132, 252, 0.52);
+    box-shadow:
+      0 14px 32px -12px rgba(168, 85, 247, 0.38),
+      0 0 18px -6px rgba(251, 191, 36, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+}
+
+/* 60fps Pure CSS + Inline SVG Liquid Wave Progress Button */
+.liquid-wave-btn {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.liquid-wave-layer-a {
+  will-change: transform;
+  animation: liquidWaveSlideA 2.2s linear infinite;
+}
+
+.liquid-wave-layer-b {
+  will-change: transform;
+  animation: liquidWaveSlideB 3.4s linear infinite;
+}
+
+.liquid-wave-paused .liquid-wave-layer-a,
+.liquid-wave-paused .liquid-wave-layer-b {
+  animation-play-state: paused;
+}
+
+.liquid-done-pop {
+  animation: liquidDonePop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes liquidWaveSlideA {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes liquidWaveSlideB {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes liquidDonePop {
+  0% { transform: scale(0.86); opacity: 0.4; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 /* 3D Cosmic Galaxy / Lotus-Atom Orb Icon Animations */
@@ -183,7 +241,16 @@
   .orb-orbit-cw,
   .orb-orbit-ccw,
   .orb-core-pulse,
-  .robot-orb-floating {
+  .robot-orb-floating,
+  .liquid-wave-layer-a,
+  .liquid-wave-layer-b,
+  .liquid-done-pop {
     animation: none;
+  }
+
+  .smoked-card-hover,
+  .smoked-card-hover:hover {
+    transform: none;
+    transition: none;
   }
 }

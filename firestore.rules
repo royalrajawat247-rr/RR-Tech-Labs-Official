@@ -24,7 +24,7 @@ service cloud.firestore {
       return appId is string &&
         appId.size() >= 4 &&
         appId.size() <= 16 &&
-        appId.matches('^app[1-4]$');
+        appId.matches('^app([1-9]|1[0-2])$');
     }
 
     function isAdmin() {
@@ -42,7 +42,7 @@ service cloud.firestore {
         data.appId is string &&
         data.appId.size() >= 4 &&
         data.appId.size() <= 16 &&
-        data.appId.matches('^app[1-4]$') &&
+        data.appId.matches('^app([1-9]|1[0-2])$') &&
         data.appId == appId &&
         data.downloads is int &&
         data.downloads >= 0 &&
@@ -94,7 +94,7 @@ service cloud.firestore {
 
     // Flagship App Real-Time Analytics (/appMetrics/{appId})
     match /appMetrics/{appId} {
-      // Aggregate non-PII public product metrics (strictly capped to the 4 apps)
+      // Aggregate non-PII public product metrics (strictly capped to the 12 apps)
       allow get: if isValidAppId(appId);
       allow list: if true;
 

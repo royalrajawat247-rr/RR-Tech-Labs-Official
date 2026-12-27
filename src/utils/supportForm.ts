@@ -39,7 +39,11 @@ export function buildSupportMailto(
   return `mailto:${recipient}?subject=${subject}&body=${body}`;
 }
 
-export type ProjectOrderType = '3D Website' | 'Mobile App' | 'Custom UI';
+export type ProjectOrderType =
+  | '3D Website'
+  | 'Mobile App'
+  | 'Custom UI'
+  | 'Purchase RR App Source-Code License';
 
 export function buildProjectOrderMailto(
   projectType: ProjectOrderType,

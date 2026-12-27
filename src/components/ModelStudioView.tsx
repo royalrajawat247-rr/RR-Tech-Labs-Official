@@ -23,6 +23,7 @@ import { STUDIO_HOLOGRAM_RENDERS } from '../data/hologramRenders';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { StudioAnimateFn } from '../three/materials';
 import { shareContent } from '../utils/share';
+import { LiquidWaveButton, type LiquidWaveState } from './LiquidWaveButton';
 import {
   buildStudioModel,
   disposeObject3D,
@@ -101,6 +102,10 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     state: 'idle' | 'loading' | 'error';
     message?: string;
   }>({ state: 'idle' });
+  const [exportState, setExportState] = useState<LiquidWaveState>('idle');
+  const [exportProgress, setExportProgress] = useState(0);
+  const exportTimerRef = useRef<number | null>(null);
+  const exportResetRef = useRef<number | null>(null);
 
   const speedRef = useRef(rotationSpeed);
   speedRef.current = rotationSpeed;
@@ -489,8 +494,115 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     return () => {
       if (uploadedGlbUrl) URL.revokeObjectURL(uploadedGlbUrl);
       if (generatedGlbUrl) URL.revokeObjectURL(generatedGlbUrl);
+      if (exportTimerRef.current !== null) window.clearInterval(exportTimerRef.current);
+      if (exportResetRef.current !== null) window.clearTimeout(exportResetRef.current);
     };
   }, [uploadedGlbUrl, generatedGlbUrl]);
+
+  const handleExportGlb = () => {
+    if (exportState !== 'idle') return;
+    setExportState('active');
+    setExportProgress(10);
+
+    const triggerBlobDownload = (url: string, filename: string, shouldRevoke: boolean) => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (shouldRevoke) {
+        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+      setExportProgress(100);
+      setExportState('done');
+      exportResetRef.current = window.setTimeout(() => {
+        setExportState('idle');
+        setExportProgress(0);
+      }, 1600);
+    };
+
+    const existingUrl = uploadedGlbUrl || generatedGlbUrl;
+    const fileLabel = uploadedFileName || `${selectedModel}.glb`;
+
+    if (existingUrl) {
+      let pct = 10;
+      exportTimerRef.current = window.setInterval(() => {
+        pct = Math.min(100, pct + 22);
+        setExportProgress(pct);
+        if (pct >= 100) {
+          if (exportTimerRef.current !== null) {
+            window.clearInterval(exportTimerRef.current);
+            exportTimerRef.current = null;
+          }
+          triggerBlobDownload(existingUrl, fileLabel, false);
+        }
+      }, 95);
+      return;
+    }
+
+    const refs = sceneRefs.current;
+    if (!refs?.activeRoot) {
+      setExportState('idle');
+      setExportProgress(0);
+      return;
+    }
+
+    let pct = 18;
+    setExportProgress(pct);
+    exportTimerRef.current = window.setInterval(() => {
+      pct = Math.min(88, pct + 14);
+      setExportProgress(pct);
+    }, 120);
+
+    const exportRoot = new THREE.Group();
+    const mat4 = new THREE.Matrix4();
+    refs.activeRoot.updateMatrixWorld(true);
+    refs.activeRoot.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        for (let i = 0; i < obj.count; i++) {
+          obj.getMatrixAt(i, mat4);
+          const m = new THREE.Mesh(obj.geometry, obj.material);
+          m.applyMatrix4(mat4);
+          exportRoot.add(m);
+        }
+      } else if (obj instanceof THREE.Mesh) {
+        const clone = new THREE.Mesh(obj.geometry, obj.material);
+        clone.position.copy(obj.position);
+        clone.rotation.copy(obj.rotation);
+        clone.scale.copy(obj.scale);
+        exportRoot.add(clone);
+      }
+    });
+
+    const exporter = new GLTFExporter();
+    exporter.parse(
+      exportRoot,
+      (result) => {
+        if (exportTimerRef.current !== null) {
+          window.clearInterval(exportTimerRef.current);
+          exportTimerRef.current = null;
+        }
+        if (result instanceof ArrayBuffer) {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          triggerBlobDownload(url, fileLabel, true);
+        } else {
+          setExportState('idle');
+          setExportProgress(0);
+        }
+      },
+      () => {
+        if (exportTimerRef.current !== null) {
+          window.clearInterval(exportTimerRef.current);
+          exportTimerRef.current = null;
+        }
+        setExportState('idle');
+        setExportProgress(0);
+      },
+      { binary: true }
+    );
+  };
 
   const modelViewerSrc = uploadedGlbUrl || generatedGlbUrl || undefined;
 
@@ -800,6 +912,17 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             {copy.studio.uploadBtn}
           </button>
+
+          <LiquidWaveButton
+            idleLabel="Export .GLB"
+            idleLabelHi=".GLB डाउनलोड"
+            state={exportState}
+            progress={exportProgress}
+            lang={lang}
+            onClick={handleExportGlb}
+            testId="studio-export-wave-btn"
+            className="min-w-[164px]"
+          />
         </div>
       </div>
 

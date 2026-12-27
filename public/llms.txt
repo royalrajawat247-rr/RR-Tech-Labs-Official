@@ -1,0 +1,14 @@
+# RR Tech Labs
+
+> Digital-first software studio building lightweight mobile utilities, web apps, and interactive 3D websites.
+
+## Pages & Products
+
+- [Home](https://rrtechlabs.web.app/#home): Studio overview, performance benchmark comparisons, service packages, and direct project inquiry.
+- [JobReady CV Maker](https://jobready-resume-cv-maker.web.app/): Offline-capable ATS resume builder with clean templates and zero-watermark PDF exports.
+- [PurePDF Scanner](https://purepdf-offline-pdf-scan-72f70.web.app/): 100% offline document scanner, PDF merger, compressor, and on-device PIN locker.
+- [Royal Calculator Vault](https://calculator-royal-vault.web.app/): Dual-layer scientific calculator and encrypted private local file vault.
+- [RR Digital Seva](https://rrtechlabs.web.app/#app4): Citizen service portal and offline document checklist for central and state Sarkari Yojana schemes.
+- [3D Studio](https://rrtechlabs.web.app/#3d-lab): Interactive WebGL / Three.js 3D Car Configurator, 3D Sleeper Bus Walkthrough, and classic procedural 3D showcase.
+- [Service Packages](https://rrtechlabs.web.app/#service-packages-section): Fixed-range packages for Digital Business Cards, Catalog/Rate-List Web Apps, and Custom Tool/Portfolio Websites.
+- [Contact](mailto:royalrajawat247@gmail.com): royalrajawat247@gmail.com (Digital-First Software Studio • India, Global Operations).

@@ -30,7 +30,7 @@ export function subscribeAllAppMetrics(
   onData: (metrics: AppAnalyticsMap) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
-  const metricsQuery = query(collection(db, APP_METRICS_COLLECTION), limit(10));
+  const metricsQuery = query(collection(db, APP_METRICS_COLLECTION), limit(12));
 
   return onSnapshot(
     metricsQuery,

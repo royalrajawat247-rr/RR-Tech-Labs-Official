@@ -1,4 +1,4 @@
-export type PageRoute = 'home' | 'apps' | '3d-lab' | 'about' | 'legal';
+export type PageRoute = 'home' | 'apps' | '3d-lab' | 'about' | 'legal' | 'not-found';
 
 export type AppAnchorId =
   | 'app1'
@@ -8,9 +8,20 @@ export type AppAnchorId =
   | 'app5'
   | 'app6'
   | 'app7'
-  | 'app8';
+  | 'app8'
+  | 'app9'
+  | 'app10'
+  | 'app11'
+  | 'app12';
 
-const VALID_ROUTES: readonly PageRoute[] = ['home', 'apps', '3d-lab', 'about', 'legal'];
+const VALID_ROUTES: readonly Exclude<PageRoute, 'not-found'>[] = [
+  'home',
+  'apps',
+  '3d-lab',
+  'about',
+  'legal',
+];
+
 const APP_ANCHORS: readonly AppAnchorId[] = [
   'app1',
   'app2',
@@ -20,6 +31,16 @@ const APP_ANCHORS: readonly AppAnchorId[] = [
   'app6',
   'app7',
   'app8',
+  'app9',
+  'app10',
+  'app11',
+  'app12',
+];
+
+const HOME_SECTION_ANCHORS: readonly string[] = [
+  'service-packages-section',
+  'project-inquiry-card',
+  'benchmark-section',
 ];
 
 export function parseHashRoute(rawHash: string): PageRoute {
@@ -30,10 +51,13 @@ export function parseHashRoute(rawHash: string): PageRoute {
   if ((APP_ANCHORS as readonly string[]).includes(cleaned)) {
     return 'apps';
   }
+  if ((HOME_SECTION_ANCHORS as readonly string[]).includes(cleaned)) {
+    return 'home';
+  }
   if ((VALID_ROUTES as readonly string[]).includes(cleaned)) {
     return cleaned as PageRoute;
   }
-  return 'home';
+  return 'not-found';
 }
 
 export function extractAppAnchor(rawHash: string): AppAnchorId | null {
@@ -45,5 +69,5 @@ export function extractAppAnchor(rawHash: string): AppAnchorId | null {
 }
 
 export function formatRouteHash(route: PageRoute): string {
-  return `#${route}`;
+  return route === 'not-found' ? '#home' : `#${route}`;
 }

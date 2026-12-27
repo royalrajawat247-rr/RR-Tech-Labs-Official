@@ -1,24 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Check, Compass, ExternalLink, Share2, Sparkles, X } from 'lucide-react';
-import { OFFICIAL_APPS, type AppCategory, type ProductApp } from '../data/catalog';
-import type { LanguageCode, SiteDictionary } from '../data/i18n';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Share2, Sparkles } from 'lucide-react';
 import {
-  trackAppMetric,
-  trackSessionAppViews,
-} from '../services/appAnalyticsService';
+  buildVerifiedAppUrl,
+  UPCOMING_APPS,
+  VERIFIED_LIVE_APPS,
+  type VerifiedAppCategory,
+} from '../data/verifiedApps';
+import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { AppAnchorId } from '../utils/router';
 import { shareContent } from '../utils/share';
-import {
-  TOUR_STORAGE_KEY,
-  shouldAutoShowTour,
-} from '../utils/storeTour';
-import {
-  computeTiltParallax,
-  REST_TILT_PARALLAX,
-  type TiltParallaxState,
-} from '../utils/tiltParallax';
-import { AppSlideShowcase } from './AppSlideShowcase';
-import { AppStoreTourModal } from './AppStoreTourModal';
+import { trackGAEvent } from '../utils/analytics';
+import { AppIcon3D } from './AppIcons';
+import { LiquidWaveButton, type LiquidWaveState } from './LiquidWaveButton';
 
 interface AppsStoreViewProps {
   initialAnchor: AppAnchorId | null;
@@ -26,391 +19,332 @@ interface AppsStoreViewProps {
   copy: SiteDictionary;
 }
 
-function TiltProductCard({
-  app,
-  isHighlighted,
-  onLaunch,
-  lang,
-  copy,
-}: {
-  app: ProductApp;
-  isHighlighted: boolean;
-  onLaunch: (app: ProductApp) => void;
-  lang: LanguageCode;
-  copy: SiteDictionary;
-}) {
-  const [motionState, setMotionState] = useState<TiltParallaxState>(REST_TILT_PARALLAX);
+const FILTER_OPTIONS: { id: VerifiedAppCategory; labelEn: string; labelHi: string }[] = [
+  { id: 'all', labelEn: 'All', labelHi: 'सभी' },
+  { id: 'office', labelEn: 'Office & Career', labelHi: 'ऑफिस और करियर' },
+  { id: 'security', labelEn: 'Security & Power', labelHi: 'सुरक्षा और पावर' },
+  { id: 'finance', labelEn: 'Finance & Billing', labelHi: 'फाइनेंस और बिलिंग' },
+  { id: 'creative', labelEn: 'Creative & Tools', labelHi: 'क्रिएटिव और टूल्स' },
+  { id: 'games', labelEn: 'Mystic & Games', labelHi: 'मिस्टिक और गेम्स' },
+];
 
-  const localized = copy.apps.items[app.id];
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    setMotionState(computeTiltParallax(e.clientX, e.clientY, rect));
-  };
-
-  const resetTilt = () => setMotionState(REST_TILT_PARALLAX);
-
-  return (
-    <article
-      id={app.id}
-      data-testid={`tilt-card-${app.id}`}
-      data-parallax-active={motionState.active ? 'true' : 'false'}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
-      style={{
-        transform: `perspective(1000px) rotateX(${motionState.rx}deg) rotateY(${motionState.ry}deg)`,
-        transition: motionState.active
-          ? 'transform 90ms ease-out'
-          : 'transform 260ms cubic-bezier(0.16, 1, 0.3, 1)',
-      }}
-      className={`group relative flex flex-col rounded-2xl border overflow-hidden will-change-transform theme-surface ${
-        isHighlighted ? 'ring-2 ring-[var(--accent)] border-[var(--accent)]' : ''
-      }`}
-    >
-      {/* Dynamic Glass Edge Highlight Tracking Pointer */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30 rounded-2xl transition-opacity duration-200"
-        style={{
-          opacity: motionState.active ? 1 : 0.45,
-          padding: '1px',
-          background: motionState.active
-            ? `radial-gradient(280px circle at ${motionState.glareX}% ${motionState.glareY}%, var(--glass-edge), var(--glass-edge-accent) 42%, transparent 72%)`
-            : 'linear-gradient(180deg, var(--glass-edge), transparent 36%)',
-          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-        }}
-      />
-
-      {/* Subtle Specular Glare Tracking Pointer */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30 transition-opacity duration-200"
-        style={{
-          opacity: motionState.active ? 1 : 0,
-          background: `radial-gradient(circle at ${motionState.glareX}% ${motionState.glareY}%, rgba(255,255,255,0.16), transparent 58%)`,
-        }}
-      />
-
-      {/* Interactive 10-Slide Swipeable Feature Showcase Carousel */}
-      <AppSlideShowcase
-        app={app}
-        lang={lang}
-        motionState={motionState}
-        onSlideInteract={() => void trackAppMetric(app.id, 'slideInteractions')}
-      />
-
-      {/* Card Body with Forward Parallax Depth Layer */}
-      <div
-        style={{
-          transform: `translate3d(${motionState.fgX}px, ${motionState.fgY}px, 0)`,
-          transition: motionState.active
-            ? 'transform 110ms ease-out'
-            : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
-        }}
-        className="relative z-10 flex-1 p-3.5 sm:p-5 flex flex-col will-change-transform"
-      >
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
-          <span className="truncate">
-            {localized.indexLabel}. {localized.categoryLabel}
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-[10.5px] bg-[var(--accent-soft)] text-[var(--accent-ink)] shrink-0">
-            {localized.authenticBadge}
-          </span>
-        </div>
-
-        <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-[var(--ink-primary)]">
-          {localized.name}
-        </h2>
-        <p className="mt-0.5 text-xs font-medium text-[var(--accent-ink)]">
-          {localized.tagline}
-        </p>
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
-          <span>{localized.platformNote}</span>
-          <span aria-hidden="true">·</span>
-          <span>{localized.sizeNote}</span>
-        </div>
-
-        <ul className="mt-3.5 space-y-1.5 flex-1">
-          {localized.features.map((feat) => (
-            <li
-              key={feat}
-              className="flex items-start gap-2 text-xs sm:text-sm text-[var(--ink-primary)] leading-snug"
-            >
-              <Check
-                className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
-              <span>{feat}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 pt-3 border-t border-[var(--border-hairline)] flex items-center gap-2">
-          {app.comingSoon ? (
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              data-testid={`coming-soon-app-${app.id}`}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border border-purple-400/60 bg-gradient-to-r from-purple-600/20 via-fuchsia-500/15 to-amber-500/20 text-[var(--ink-primary)] shadow-[0_0_18px_rgba(168,85,247,0.28)] cursor-not-allowed whitespace-nowrap"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
-              <span className="truncate">{copy.apps.comingSoonBtn}</span>
-            </button>
-          ) : (
-            <a
-              href={app.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid={`launch-app-${app.id}`}
-              onClick={() => {
-                void trackAppMetric(app.id, 'downloads');
-                onLaunch(app);
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition-colors whitespace-nowrap"
-            >
-              <span>{copy.apps.launchBtn}</span>
-              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-          )}
-          <button
-            type="button"
-            data-testid={`share-app-${app.id}`}
-            onClick={async () => {
-              void trackAppMetric(app.id, 'shares');
-              await shareContent({
-                title: `${localized.name} — RR Tech Labs`,
-                text: localized.tagline,
-                url: app.liveUrl || window.location.href,
-              });
-            }}
-            aria-label={`Share ${localized.name}`}
-            className="inline-flex items-center justify-center p-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] hover:border-[var(--accent)] text-[var(--ink-primary)] transition-colors cursor-pointer shrink-0"
-            title="Share App"
-          >
-            <Share2 className="w-4 h-4 text-[var(--accent-ink)]" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function AppsStoreView({ initialAnchor, lang, copy }: AppsStoreViewProps) {
-  const [filter, setFilter] = useState<AppCategory>('all');
-  const [isTourOpen, setIsTourOpen] = useState(false);
-  const [selectedApp, setSelectedApp] = useState<ProductApp | null>(() => {
-    if (!initialAnchor) return null;
-    return OFFICIAL_APPS.find((a) => a.id === initialAnchor) ?? null;
-  });
+export function AppsStoreView({ lang }: AppsStoreViewProps) {
+  const [filter, setFilter] = useState<VerifiedAppCategory>('all');
+  const [exportState, setExportState] = useState<LiquidWaveState>('idle');
+  const [exportProgress, setExportProgress] = useState(0);
+  const timerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    trackSessionAppViews();
-    try {
-      const completed = localStorage.getItem(TOUR_STORAGE_KEY) === 'true';
-      if (shouldAutoShowTour(completed)) {
-        setIsTourOpen(true);
-      }
-    } catch {
-      // safe fallback if storage is restricted
-    }
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    };
   }, []);
 
-  useEffect(() => {
-    if (initialAnchor) {
-      const found = OFFICIAL_APPS.find((a) => a.id === initialAnchor);
-      if (found) setSelectedApp(found);
-    }
-  }, [initialAnchor]);
+  const isHi = lang === 'hi';
 
-  const visibleApps =
+  const visibleLiveApps =
     filter === 'all'
-      ? OFFICIAL_APPS
-      : OFFICIAL_APPS.filter((app) => app.category === filter);
+      ? VERIFIED_LIVE_APPS
+      : VERIFIED_LIVE_APPS.filter((app) => app.category === filter);
 
-  const selectedLocalized = selectedApp ? copy.apps.items[selectedApp.id] : null;
+  const visibleUpcomingApps =
+    filter === 'all'
+      ? UPCOMING_APPS
+      : UPCOMING_APPS.filter((app) => app.category === filter);
+
+  const handleExportCatalog = () => {
+    if (exportState !== 'idle') return;
+    trackGAEvent('catalog_export_start', { app_count: VERIFIED_LIVE_APPS.length });
+    setExportState('active');
+    setExportProgress(12);
+
+    const payload = JSON.stringify(
+      {
+        publisher: 'RR Tech Labs',
+        exportedAt: new Date().toISOString(),
+        liveApps: VERIFIED_LIVE_APPS.map((app) => ({
+          name: app.name,
+          subtitle: app.subtitle,
+          url: buildVerifiedAppUrl(app.host),
+          category: app.categoryLabel,
+          status: 'Live',
+        })),
+        comingSoon: UPCOMING_APPS.map((app) => ({
+          name: app.name,
+          subtitle: app.subtitle,
+          category: app.categoryLabel,
+          status: 'Coming Soon',
+        })),
+      },
+      null,
+      2
+    );
+
+    const blob = new Blob([payload], { type: 'application/json' });
+    let current = 12;
+
+    if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    timerRef.current = window.setInterval(() => {
+      current = Math.min(100, current + (current < 65 ? 18 : 11));
+      setExportProgress(current);
+
+      if (current >= 100) {
+        if (timerRef.current !== null) {
+          window.clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+
+        // Trigger real local JSON download
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'rr-tech-labs-apps.json';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+
+        setExportState('done');
+        resetTimerRef.current = window.setTimeout(() => {
+          setExportState('idle');
+          setExportProgress(0);
+        }, 1600);
+      }
+    }, 110);
+  };
 
   return (
     <section
       aria-labelledby="apps-store-heading"
-      className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-5 sm:py-8"
+      className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8"
     >
-      {/* Page Header, Guided Tour Trigger & Category Filter */}
-      <div className="flex flex-col gap-3.5 md:flex-row md:items-end md:justify-between">
+      {/* Header Row with SEO-first title + "by RR Tech Labs" subtitle + Liquid Wave Download Button */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
-            {copy.apps.eyebrow}
-          </p>
           <h1
             id="apps-store-heading"
-            className="mt-0.5 font-display text-[22px] sm:text-3xl font-bold tracking-tight text-[var(--ink-primary)]"
+            className="font-display text-[22px] sm:text-3xl font-bold tracking-tight text-white"
           >
-            {copy.apps.heading}
+            <span className="bg-gradient-to-r from-white via-purple-200 to-amber-200 bg-clip-text text-transparent">
+              {isHi ? 'हमारे ऐप्स और स्टोर' : 'Our Apps & Store'}
+            </span>
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)] max-w-2xl">
-            {copy.apps.subtitle}
+          <p className="text-[11px] font-medium text-purple-400 mt-0.5">
+            by RR Tech Labs
+          </p>
+          <p className="mt-1.5 text-xs sm:text-sm text-gray-400 max-w-2xl leading-relaxed">
+            {isHi
+              ? 'केवल सत्यापित लाइव ऑफ़लाइन वेब ऐप्स और आगामी प्रोजेक्ट्स।'
+              : 'Verified live local-first web apps and upcoming RR Tech Labs releases.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-          {/* Guided Tour Launcher Button */}
-          <button
-            type="button"
-            data-testid="start-apps-tour-btn"
-            onClick={() => setIsTourOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-500/35 bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Compass className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
-            <span>{lang === 'hi' ? 'ऐप स्टोर टूर' : 'Take Guided Tour'}</span>
-          </button>
-
-          {/* Interactive Category Tabs */}
-          <div
-            role="group"
-            aria-label="Filter applications by category"
-            className="inline-flex flex-wrap items-center p-1 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)]"
-          >
-            {(
-              [
-                { id: 'all', label: copy.apps.filters.all },
-                { id: 'productivity', label: copy.apps.filters.productivity },
-                { id: 'privacy', label: copy.apps.filters.privacy },
-                { id: 'audio', label: copy.apps.filters.audio },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                aria-pressed={filter === tab.id}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  filter === tab.id
-                    ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
+          <LiquidWaveButton
+            idleLabel="Download App List"
+            idleLabelHi="ऐप सूची डाउनलोड"
+            state={exportState}
+            progress={exportProgress}
+            lang={lang}
+            onClick={handleExportCatalog}
+            testId="apps-export-wave-btn"
+            className="min-w-[196px]"
+          />
         </div>
       </div>
 
-      {/* Interactive Launch Sheet when #app1 / #app2 / #app3 / #app4 is activated */}
-      {selectedApp && selectedLocalized && (
-        <div
-          role="region"
-          aria-label={`${selectedLocalized.name} launch details`}
-          className="mt-6 rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div>
-            <div className="text-xs font-semibold text-[var(--accent-ink)]">
-              {copy.apps.releasePrefix} · {selectedApp.launchHash}
-            </div>
-            <h2 className="mt-1 font-display text-lg font-bold text-[var(--ink-primary)]">
-              {selectedLocalized.name} — {selectedLocalized.tagline}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--ink-primary)]">
-              {selectedLocalized.releaseSummary}
-            </p>
-            <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
-              {copy.apps.targetsPrefix} {selectedApp.storeTargets}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
-            {selectedApp.comingSoon ? (
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full border border-purple-400/60 bg-gradient-to-r from-purple-600/20 via-fuchsia-500/15 to-amber-500/20 text-[var(--ink-primary)] shadow-[0_0_16px_rgba(168,85,247,0.28)] cursor-not-allowed whitespace-nowrap shrink-0"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" aria-hidden="true" />
-                <span>{copy.apps.comingSoonBtn}</span>
-              </button>
-            ) : (
-              <a
-                href={selectedApp.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => void trackAppMetric(selectedApp.id, 'downloads')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white whitespace-nowrap shrink-0"
-              >
-                <span>{copy.apps.launchBtn}</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            )}
+      {/* Category Filter Pills */}
+      <div
+        role="group"
+        aria-label={isHi ? 'श्रेणी के अनुसार फ़िल्टर करें' : 'Filter applications by category'}
+        className="mt-5 flex flex-wrap items-center gap-2"
+      >
+        {FILTER_OPTIONS.map((tab) => {
+          const active = filter === tab.id;
+          return (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => {
-                setSelectedApp(null);
-                window.history.replaceState(null, '', '#apps');
-              }}
-              aria-label={copy.apps.dismissBtn}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setFilter(tab.id)}
+              aria-pressed={active}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                active
+                  ? 'bg-gradient-to-r from-purple-600/80 to-indigo-600/80 text-white border-purple-400/70 shadow-[0_0_16px_-4px_rgba(168,85,247,0.6)]'
+                  : 'bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] text-gray-300 border-white/10 hover:border-purple-400/45 hover:text-white'
+              }`}
             >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-              {copy.apps.dismissBtn}
+              {isHi ? tab.labelHi : tab.labelEn}
             </button>
+          );
+        })}
+      </div>
+
+      {/* Verified Live Apps Section Header ("6 / 6 Live" right badge) */}
+      <div className="mt-6 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+        <h2 className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
+          {isHi ? 'सत्यापित लाइव ऐप्स' : 'Verified Live Apps'}
+        </h2>
+        <span
+          data-testid="live-apps-badge"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-mono tabular-nums bg-emerald-500/15 text-emerald-300 border border-emerald-400/45 shrink-0 whitespace-nowrap"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+          6 / 6 Live
+        </span>
+      </div>
+
+      {/* 6 Verified Live App Cards (Pure AMOLED Smoked Glass + 48x48 3D SVG Icon + Single Clean <a>) */}
+      {visibleLiveApps.length > 0 ? (
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+          {visibleLiveApps.map((app) => {
+            const href = buildVerifiedAppUrl(app.host);
+            const appName = isHi ? app.nameHi : app.name;
+            const appSubtitle = isHi ? app.subtitleHi : app.subtitle;
+            const appDesc = isHi ? app.descriptionHi : app.description;
+            const features = isHi ? app.featuresHi : app.features;
+
+            return (
+              <article
+                key={app.id}
+                data-testid={`live-app-card-${app.id}`}
+                className="smoked-card-hover flex flex-col rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+              >
+                <div className="flex items-start gap-3">
+                  <AppIcon3D id={app.iconId} size={48} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10.5px] font-mono text-gray-400 tabular-nums">
+                        {app.indexLabel}. {isHi ? app.categoryLabelHi : app.categoryLabel}
+                      </span>
+                      <span className="text-[10px] font-mono text-gray-400 tabular-nums shrink-0">
+                        {app.sizeNote}
+                      </span>
+                    </div>
+                    <h3 className="mt-0.5 font-display text-sm sm:text-base font-bold text-white leading-snug">
+                      {appName}
+                    </h3>
+                    <p className="text-[11.5px] font-medium text-purple-300 truncate">
+                      {appSubtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-xs text-gray-300 leading-relaxed flex-1">
+                  {appDesc}
+                </p>
+
+                <ul className="mt-3 space-y-1.5">
+                  {features.map((feat) => (
+                    <li
+                      key={feat}
+                      className="flex items-center gap-1.5 text-[11.5px] text-gray-200"
+                    >
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                  {/* Single clean <a> with theme-synced "Live ↗" pill (arrow inside pill, zero duplicate window.open) */}
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid={`live-app-link-${app.id}`}
+                    onClick={() => {
+                      trackGAEvent('app_store_launch', { app_id: app.id, app_name: app.name });
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600/85 via-indigo-600/85 to-amber-500/75 hover:from-purple-500 hover:to-amber-400 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-all whitespace-nowrap"
+                  >
+                    <span>Live ↗</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    data-testid={`share-app-${app.id}`}
+                    onClick={async () => {
+                      await shareContent({
+                        title: `${appName} — RR Tech Labs`,
+                        text: appSubtitle,
+                        url: href,
+                      });
+                    }}
+                    aria-label={`Share ${appName}`}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-white/[0.04] hover:border-purple-400/60 text-gray-200 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-5 text-center text-xs text-gray-400">
+          {isHi ? 'इस श्रेणी में कोई लाइव ऐप नहीं मिला।' : 'No live apps in this category yet.'}
+        </div>
+      )}
+
+      {/* Coming Soon Section */}
+      {visibleUpcomingApps.length > 0 && (
+        <div className="mt-8">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+            <h2 className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
+              {isHi ? 'जल्द आ रहे प्रोजेक्ट्स' : 'Upcoming Releases'}
+            </h2>
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/40 shrink-0 whitespace-nowrap">
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              {visibleUpcomingApps.length} {isHi ? 'आगामी' : 'Coming Soon'}
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {visibleUpcomingApps.map((app) => (
+              <article
+                key={app.id}
+                data-testid={`upcoming-app-card-${app.id}`}
+                className="smoked-card-hover flex items-start gap-3.5 rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+              >
+                <AppIcon3D id={app.iconId} size={48} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-display text-sm font-bold text-white leading-snug">
+                        {isHi ? app.nameHi : app.name}
+                      </h3>
+                      <p className="text-[11px] text-purple-300 mt-0.5">
+                        {isHi ? app.subtitleHi : app.subtitle}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-purple-500/15 text-purple-200 border border-purple-400/45 shrink-0 whitespace-nowrap">
+                      Coming Soon
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-400 leading-relaxed">
+                    {isHi ? app.descriptionHi : app.description}
+                  </p>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       )}
 
-      {/* 3-Column Store Product Grid */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {visibleApps.map((app) => (
-          <TiltProductCard
-            key={app.id}
-            app={app}
-            isHighlighted={selectedApp?.id === app.id}
-            onLaunch={(chosen) => setSelectedApp(chosen)}
-            lang={lang}
-            copy={copy}
-          />
-        ))}
-      </div>
-
-      {/* Clean Centered 300x250 Adsterra Partner Banner Container */}
-      <div className="mt-12 pt-8 border-t border-[var(--border-hairline)] flex flex-col items-center">
-        <p className="text-xs font-medium text-[var(--ink-muted)] mb-3">
-          {copy.apps.sponsoredLabel}
+      {/* Blank Centered 300x250 Sandboxed srcDoc iframe (zero fake promo text, zero buttons, zero popups) */}
+      <div className="mt-10 pt-6 border-t border-white/10 flex flex-col items-center">
+        <iframe
+          title="Sponsored"
+          sandbox=""
+          srcDoc="<!DOCTYPE html><html><head><meta charset='utf-8'><style>html,body{margin:0;padding:0;background:transparent;width:100%;height:100%;overflow:hidden;}</style></head><body></body></html>"
+          className="w-[300px] h-[250px] rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px]"
+        />
+        <p className="mt-2.5 text-[11px] font-medium text-gray-400">
+          Sponsored • RR Tech Labs
         </p>
-        <aside
-          id="adsterra-banner-300x250"
-          aria-label="Sponsored Partner Advertisement 300 by 250"
-          className="w-[300px] h-[250px] rounded-xl border flex flex-col items-center justify-center p-6 text-center theme-surface"
-        >
-          <div className="font-display text-sm font-semibold text-[var(--ink-primary)]">
-            {copy.apps.sponsoredTitle}
-          </div>
-          <p className="mt-1.5 text-xs text-[var(--ink-muted)] leading-relaxed">
-            {copy.apps.sponsoredDesc}
-          </p>
-          <p className="mt-3 text-[11px] font-mono text-[var(--ink-muted)] tabular-nums">
-            300px × 250px · Non-Intrusive
-          </p>
-        </aside>
       </div>
-
-      {/* Interactive Guided Product Tour Modal */}
-      <AppStoreTourModal
-        isOpen={isTourOpen}
-        onClose={() => setIsTourOpen(false)}
-        onSelectApp={(appId) => {
-          const found = OFFICIAL_APPS.find((a) => a.id === appId);
-          if (found) setSelectedApp(found);
-        }}
-        lang={lang}
-      />
     </section>
   );
 }

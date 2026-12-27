@@ -12,7 +12,9 @@ import { ModelStudioView } from './components/ModelStudioView';
 import { Navbar } from './components/Navbar';
 import { SecretHologramModal } from './components/SecretHologramModal';
 import { AIChatAssistantWidget } from './components/AIChatAssistantWidget';
+import { NotFoundView } from './components/NotFoundView';
 import { DICTIONARY, type LanguageCode } from './data/i18n';
+import { applySeoMetadata } from './utils/seo';
 import {
   extractAppAnchor,
   formatRouteHash,
@@ -220,8 +222,9 @@ export default function App() {
           {displayedRoute === '3d-lab' && (
             <ModelStudioView visualTheme={visualTheme} lang={lang} copy={copy} />
           )}
-          {displayedRoute === 'about' && <AboutView lang={lang} copy={copy} />}
+          {displayedRoute === 'about' && <AboutView lang={lang} copy={copy} onNavigate={navigate} />}
           {displayedRoute === 'legal' && <LegalSupportView copy={copy} />}
+          {displayedRoute === 'not-found' && <NotFoundView lang={lang} onNavigate={navigate} />}
         </div>
       </main>
 

@@ -1,7 +1,7 @@
 # Security Specification — RR Tech Labs Real-Time App Analytics
 
 ## 1. Data Invariants
-1. Document IDs in `/appMetrics/{appId}` are strictly restricted to the 4 flagship apps: `app1`, `app2`, `app3`, `app4`.
+1. Document IDs in `/appMetrics/{appId}` are strictly restricted to the 8 RR Tech Labs catalog apps: `app1`, `app2`, `app3`, `app4`, `app5`, `app6`, `app7`, `app8`.
 2. Documents contain strictly 6 fields (`appId`, `downloads`, `views`, `shares`, `slideInteractions`, `updatedAt`) with zero PII.
 3. Counter fields must always be non-negative integers (`>= 0`) and on public updates may only advance by `0` or `+1` per field, with at least one counter increasing by `1`.
 4. `appId` is immutable after creation and must equal the document ID path segment.

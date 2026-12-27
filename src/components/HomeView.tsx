@@ -14,12 +14,18 @@ import { COMPANY_INFO } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { PageRoute } from '../utils/router';
 import {
+  buildPackageInquiryPrefill,
+  type ServicePackageItem,
+} from '../utils/servicePackages';
+import {
   buildProjectOrderMailto,
   type ProjectOrderType,
 } from '../utils/supportForm';
 import type { VisualThemeId } from '../utils/theme';
 import { AppBenchmarkTable } from './AppBenchmarkTable';
+import { HeroPortraitCard } from './HeroPortraitCard';
 import { HeroHologramShowcase } from './HeroHologramShowcase';
+import { ServicePackagesSection } from './ServicePackagesSection';
 
 interface HomeViewProps {
   visualTheme: VisualThemeId;
@@ -40,12 +46,24 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
   const [orderType, setOrderType] = useState<ProjectOrderType>('3D Website');
   const [requirement, setRequirement] = useState('');
   const [inquiryDispatched, setInquiryDispatched] = useState(false);
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
 
   const scrollToInquiry = (presetType?: ProjectOrderType) => {
     if (presetType) {
       setOrderType(presetType);
       setInquiryDispatched(false);
     }
+    const el = document.getElementById('project-inquiry-card');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  const handleSelectPackage = (pkg: ServicePackageItem) => {
+    setSelectedPackageId(pkg.id);
+    setOrderType(pkg.orderType);
+    setRequirement(buildPackageInquiryPrefill(pkg, lang));
+    setInquiryDispatched(false);
     const el = document.getElementById('project-inquiry-card');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -65,7 +83,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
         />
 
         {/* Compact Proposition + Direct Project Order Action Bar */}
-        <div className="mt-4 sm:mt-6 rounded-2xl border p-3.5 sm:p-5 theme-surface grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div className="smoked-card-hover mt-4 sm:mt-6 rounded-2xl border p-3.5 sm:p-5 theme-surface grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-7">
             <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
               {copy.home.eyebrow}
@@ -118,7 +136,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
             return (
               <div
                 key={pillar.id}
-                className="rounded-xl border p-3.5 theme-surface flex items-center gap-3"
+                className="smoked-card-hover rounded-xl border p-3.5 theme-surface flex items-center gap-3"
               >
                 <div className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4 text-[var(--accent-ink)]" aria-hidden="true" />
@@ -155,7 +173,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
               return (
                 <div
                   key={service.id}
-                  className="rounded-xl border p-3.5 theme-surface flex flex-col justify-between gap-3"
+                  className="smoked-card-hover rounded-xl border p-3.5 theme-surface flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -192,7 +210,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
         <div
           id="project-inquiry-card"
           data-testid="direct-project-inquiry"
-          className="mt-5 rounded-2xl border p-3.5 sm:p-5 theme-surface"
+          className="smoked-card-hover mt-5 rounded-2xl border p-3.5 sm:p-5 theme-surface"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="lg:max-w-sm">
@@ -274,6 +292,13 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
             </div>
           </div>
         </div>
+
+        {/* 5. Service Packages Section immediately below Direct Project Inquiry */}
+        <ServicePackagesSection
+          lang={lang}
+          selectedPackageId={selectedPackageId}
+          onSelectPackage={handleSelectPackage}
+        />
       </div>
     </section>
   );

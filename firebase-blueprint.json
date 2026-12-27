@@ -8,10 +8,10 @@
         "appId": {
           "type": "string",
           "description": "Flagship application identifier matching catalog AppAnchorId.",
-          "enum": ["app1", "app2", "app3", "app4"],
+          "enum": ["app1", "app2", "app3", "app4", "app5", "app6", "app7", "app8", "app9", "app10", "app11", "app12"],
           "minLength": 4,
           "maxLength": 16,
-          "pattern": "^app[1-4]$"
+          "pattern": "^app([1-9]|1[0-2])$"
         },
         "downloads": {
           "type": "integer",
@@ -43,7 +43,7 @@
       "schema": {
         "$ref": "#/entities/AppMetric"
       },
-      "description": "Publicly readable real-time usage and download counters for the 4 flagship apps (app1-app4), protected by strict +1 atomic increment rules."
+      "description": "Publicly readable real-time usage and download counters for the 12 RR Tech Labs apps (app1-app12), protected by strict +1 atomic increment rules."
     }
   }
 }

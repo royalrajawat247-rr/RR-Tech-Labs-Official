@@ -55,7 +55,7 @@ export interface SiteDictionary {
     eyebrow: string;
     heading: string;
     subtitle: string;
-    filters: { all: string; productivity: string; privacy: string; audio: string };
+    filters: { all: string; mystic: string; office: string; finance: string; security: string; games: string };
     launchBtn: string;
     comingSoonBtn: string;
     releasePrefix: string;
@@ -69,13 +69,27 @@ export interface SiteDictionary {
       subtitle: string;
       liveLabel: string;
       syncingLabel: string;
+      offlineLabel: string;
       totalDownloads: string;
       totalViews: string;
       totalUsage: string;
       totalShares: string;
+      totalSlides: string;
       downloadsShort: string;
+      viewsShort: string;
       usageShort: string;
       sharesShort: string;
+      slidesShort: string;
+      filterAll: string;
+      filterLive: string;
+      filterUpcoming: string;
+      sortCatalog: string;
+      sortDownloads: string;
+      sortEngagement: string;
+      topAppLabel: string;
+      statusLive: string;
+      statusSoon: string;
+      catalogBreakdown: string;
     };
     items: Record<AppAnchorId, AppCopyItem>;
   };
@@ -165,6 +179,7 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       '3d-lab': '3D Studio',
       about: 'About',
       legal: 'Legal & Support',
+      'not-found': 'Not Found',
     },
     home: {
       eyebrow: 'Digital-First Software Studio • India (Global Operations)',
@@ -228,9 +243,11 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         'Free, offline-capable mobile utilities crafted with zero watermarks and strict local data privacy.',
       filters: {
         all: 'All Products',
-        productivity: 'Productivity',
-        privacy: 'Privacy & Security',
-        audio: 'Audio & Spatial',
+        mystic: 'Mystic & Astronomy',
+        office: 'Office & Career',
+        finance: 'Finance & Merchants',
+        security: 'Security & Power',
+        games: 'Games & Media',
       },
       launchBtn: 'Launch / Install App',
       comingSoonBtn: 'Live Link Coming Soon • Preview Ready',
@@ -241,17 +258,31 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       sponsoredTitle: 'Sponsored Partner',
       sponsoredDesc: '300 × 250 Adsterra Display Slot',
       analytics: {
-        heading: 'Live App Downloads & Usage Analytics',
-        subtitle: 'Real-time cross-app launches, views, slide previews & shares',
+        heading: 'Store Telemetry & Download Counter',
+        subtitle: 'Live launches, storefront views, slide previews & shares across all 8 offline apps',
         liveLabel: 'Live Sync',
         syncingLabel: 'Syncing...',
-        totalDownloads: 'App Launches / Downloads',
-        totalViews: 'App Views',
-        totalUsage: 'Total Usage',
+        offlineLabel: 'Local Mode',
+        totalDownloads: 'Downloads',
+        totalViews: 'Storefront Views',
+        totalUsage: 'Total Interactions',
         totalShares: 'Total Shares',
+        totalSlides: 'Slide Previews',
         downloadsShort: 'Downloads',
-        usageShort: 'Usage',
+        viewsShort: 'Views',
+        usageShort: 'Total',
         sharesShort: 'Shares',
+        slidesShort: 'Slides',
+        filterAll: 'All',
+        filterLive: 'Live',
+        filterUpcoming: 'Upcoming',
+        sortCatalog: 'Catalog',
+        sortDownloads: 'Downloads',
+        sortEngagement: 'Activity',
+        topAppLabel: 'Most Active',
+        statusLive: 'Live',
+        statusSoon: 'Soon',
+        catalogBreakdown: 'Per-App Telemetry Breakdown',
       },
       items: {
         app1: {
@@ -383,20 +414,92 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         app8: {
           id: 'app8',
           indexLabel: '08',
-          name: 'Royal Guard: 3D Smart Lock',
-          tagline: 'Futuristic Biometric & Shield Vault Protection',
-          categoryLabel: 'Security & Privacy',
-          platformNote: 'Android & Web · Coming Soon',
-          sizeNote: '19.4 MB',
-          authenticBadge: 'Coming Soon',
+          name: 'Free UPI Payment Soundbox',
+          tagline: 'Instant QR Audio Alert & Merchant Receiver',
+          categoryLabel: 'Finance & Merchants',
+          platformNote: 'Android & Web · Audio DSP',
+          sizeNote: '11.8 MB',
+          authenticBadge: 'Zero Commission',
           features: [
-            'Advanced biometric lock simulation and intruder snapshot',
-            'AES-256 app locker for sensitive social and banking apps',
-            'Custom cyber shield themes and alert sounds',
-            'Complete local permission control with zero telemetry',
+            'Instant voice confirmation for incoming UPI payments',
+            'Dynamic QR code generation for shops & merchants',
+            'Daily collection ledger with offline SQLite backup',
+            'Zero gateway commission or hidden transaction fees',
           ],
           releaseSummary:
-            'Next-generation application locker and privacy defense suite engineered to keep personal messaging and finance apps secure.',
+            'Empower retail shops and street merchants with instant voice payment alerts and zero-fee QR collection tracking.',
+        },
+        app9: {
+          id: 'app9',
+          indexLabel: '09',
+          name: 'GST & Udhaar Khata Ledger',
+          tagline: 'Merchant Credit Book & Tax Calculator Suite',
+          categoryLabel: 'Finance & Merchants',
+          platformNote: 'Android & Web · 100% Offline',
+          sizeNote: '16.5 MB',
+          authenticBadge: '100% Offline',
+          features: [
+            'Customer credit (Udhaar) tracking with WhatsApp reminders',
+            'Automatic GST invoice generation and tax summary report',
+            'Local-first SQLite encryption with password lock',
+            'Export PDF statements instantly without cloud syncing',
+          ],
+          releaseSummary:
+            'Comprehensive business ledger and tax assistant designed for Indian MSMEs to manage daily cash flow and customer credit securely.',
+        },
+        app10: {
+          id: 'app10',
+          indexLabel: '10',
+          name: 'Royal Block Blast 3D',
+          tagline: 'Immersive Puzzle Game & Brain Teaser',
+          categoryLabel: 'Games & Media',
+          platformNote: 'Android & Web · 60 FPS WebGL',
+          sizeNote: '28.4 MB',
+          authenticBadge: '60 FPS WebGL',
+          features: [
+            'Smooth 3D physics block placement and glowing particle FX',
+            'Endless offline puzzle mode with zero banner ads',
+            'Cyberpunk neon dark themes and satisfying audio feedback',
+            'Local high-score vault stored securely on device',
+          ],
+          releaseSummary:
+            'Addictive 3D block matching puzzle game featuring buttery-smooth 60 FPS WebGL animations and zero intrusive advertisements.',
+        },
+        app11: {
+          id: 'app11',
+          indexLabel: '11',
+          name: 'MusiAmp Offline Music Player',
+          tagline: 'Audiophile Equalizer & Local FLAC Player',
+          categoryLabel: 'Games & Media',
+          platformNote: 'Android & Web · Web Audio DSP',
+          sizeNote: '19.8 MB',
+          authenticBadge: 'Lossless Audio',
+          features: [
+            'Lossless FLAC, WAV & MP3 local audio playback',
+            '10-band graphic equalizer with spatial bass boost',
+            'Real-time 60 FPS hardware frequency spectrum visualizer',
+            'Zero cloud streaming battery drain or subscription lock',
+          ],
+          releaseSummary:
+            'High-fidelity offline music player engineered with professional audio DSP equalization and real-time WebGL frequency spectrums.',
+        },
+        app12: {
+          id: 'app12',
+          indexLabel: '12',
+          name: 'RR Command OS Launcher',
+          tagline: 'Cyberpunk Sci-Fi HUD & Custom Tool Suite',
+          categoryLabel: 'Security & Power',
+          platformNote: 'Android & Web · Sci-Fi HUD',
+          sizeNote: '25.0 MB',
+          authenticBadge: 'Sci-Fi HUD',
+          features: [
+            'Immersive sci-fi holographic launcher interface',
+            'Quick hardware RAM monitor and battery saver mode',
+            'Customizable neon theme accents and sound FX',
+            'Encrypted app shortcut drawer and privacy locker',
+          ],
+          releaseSummary:
+            'Transform your device into an elite futuristic command center with real-time system widgets, secure app lockers, and neon HUD themes.',
         },
       },
     },
@@ -632,6 +735,7 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       '3d-lab': '3D स्टूडियो',
       about: 'परिचय',
       legal: 'लीगल व सहायता',
+      'not-found': 'पेज नहीं मिला',
     },
     home: {
       eyebrow: 'डिजिटल-फर्स्ट सॉफ़्टवेयर स्टूडियो • भारत (वैश्विक संचालन)',
@@ -695,9 +799,11 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         'बिना वॉटरमार्क और सख्त लोकल डेटा सुरक्षा के साथ बनाए गए मुफ़्त, ऑफलाइन मोबाइल टूल्स।',
       filters: {
         all: 'सभी उत्पाद',
-        productivity: 'प्रोडक्टिविटी',
-        privacy: 'गोपनीयता व सुरक्षा',
-        audio: 'ऑडियो व स्पैशियल',
+        mystic: 'रहस्यमय व अंतरिक्ष',
+        office: 'कार्यालय व करियर',
+        finance: 'वित्त व मर्चेंट',
+        security: 'सुरक्षा व पावर',
+        games: 'गेम्स व मीडिया',
       },
       launchBtn: 'ऐप लॉन्च / इंस्टॉल करें',
       comingSoonBtn: 'लाइव लिंक जल्द आ रहा है • प्रीव्यू तैयार',
@@ -708,17 +814,31 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       sponsoredTitle: 'प्रायोजित भागीदार',
       sponsoredDesc: '300 × 250 Adsterra विज्ञापन स्लॉट',
       analytics: {
-        heading: 'लाइव ऐप डाउनलोड व उपयोग एनालिटिक्स',
-        subtitle: 'सभी 4 फ्लैगशिप ऐप्स के रियल-टाइम लॉन्च, व्यूज, स्लाइड व शेयर',
+        heading: 'स्टोर टेलीमेट्री व डाउनलोड काउंटर',
+        subtitle: 'सभी 8 ऑफलाइन ऐप्स के लाइव लॉन्च, व्यूज़, स्लाइड प्रीव्यू व शेयर',
         liveLabel: 'लाइव सिंक',
         syncingLabel: 'सिंक हो रहा है...',
-        totalDownloads: 'ऐप लॉन्च / डाउनलोड',
-        totalViews: 'ऐप व्यूज़',
-        totalUsage: 'कुल उपयोग',
+        offlineLabel: 'लोकल मोड',
+        totalDownloads: 'डाउनलोड',
+        totalViews: 'स्टोर व्यूज़',
+        totalUsage: 'कुल इंटरैक्शन',
         totalShares: 'कुल शेयर',
+        totalSlides: 'स्लाइड प्रीव्यू',
         downloadsShort: 'डाउनलोड',
-        usageShort: 'उपयोग',
+        viewsShort: 'व्यूज़',
+        usageShort: 'कुल',
         sharesShort: 'शेयर',
+        slidesShort: 'स्लाइड',
+        filterAll: 'सभी',
+        filterLive: 'लाइव',
+        filterUpcoming: 'आगामी',
+        sortCatalog: 'क्रम',
+        sortDownloads: 'डाउनलोड',
+        sortEngagement: 'सक्रियता',
+        topAppLabel: 'सर्वाधिक सक्रिय',
+        statusLive: 'लाइव',
+        statusSoon: 'जल्द',
+        catalogBreakdown: 'प्रत्येक ऐप का टेलीमेट्री विवरण',
       },
       items: {
         app1: {
@@ -850,20 +970,92 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         app8: {
           id: 'app8',
           indexLabel: '08',
-          name: 'Royal Guard: 3D Smart Lock',
-          tagline: 'फ्यूचरिस्टिक बायोमेट्रिक व शील्ड वॉल्ट सुरक्षा',
-          categoryLabel: 'सुरक्षा और गोपनीयता',
-          platformNote: 'Android & Web · जल्द आ रहा है',
-          sizeNote: '19.4 MB',
-          authenticBadge: 'जल्द आ रहा है',
+          name: 'Free UPI Payment Soundbox',
+          tagline: 'इंस्टेंट QR ऑडियो अलर्ट व मर्चेंट रिसीवर',
+          categoryLabel: 'वित्त व मर्चेंट',
+          platformNote: 'Android & Web · ऑडियो DSP',
+          sizeNote: '11.8 MB',
+          authenticBadge: 'शून्य कमीशन',
           features: [
-            'उन्नत बायोमेट्रिक लॉक सिमुलेशन और घुसपैठिए की तस्वीर',
-            'संवेदनशील सोशल और बैंकिंग ऐप्स के लिए AES-256 ऐप लॉकर',
-            'कस्टम साइबर शील्ड थीम और अलर्ट ध्वनियां',
-            'शून्य टेलीमेट्री के साथ पूर्ण स्थानीय अनुमति नियंत्रण',
+            'आने वाले UPI भुगतानों के लिए त्वरित वॉइस कन्फर्मेशन',
+            'दुकानों और मर्चेंट के लिए डायनेमिक QR कोड जनरेशन',
+            'ऑफलाइन SQLite बैकअप के साथ दैनिक कलेक्शन लेजर',
+            'शून्य गेटवे कमीशन या छिपे हुए ट्रांजैक्शन शुल्क',
           ],
           releaseSummary:
-            'व्यक्तिगत मैसेजिंग और वित्त ऐप्स को सुरक्षित रखने के लिए इंजीनियर की गई अगली पीढ़ी की ऐप लॉकर और गोपनीयता रक्षा सुइट।',
+            'त्वरित वॉइस पेमेंट अलर्ट और शून्य-शुल्क QR कलेक्शन ट्रैकिंग के साथ रिटेल दुकानों और स्ट्रीट मर्चेंट को सशक्त बनाएं।',
+        },
+        app9: {
+          id: 'app9',
+          indexLabel: '09',
+          name: 'GST & Udhaar Khata Ledger',
+          tagline: 'मर्चेंट क्रेडिट बुक व टैक्स कैलकुलेटर सुइट',
+          categoryLabel: 'वित्त व मर्चेंट',
+          platformNote: 'Android & Web · 100% ऑफलाइन',
+          sizeNote: '16.5 MB',
+          authenticBadge: '100% ऑफलाइन',
+          features: [
+            'WhatsApp रिमाइंडर के साथ कस्टमर क्रेडिट (उधार) ट्रैकिंग',
+            'स्वचालित GST चालान जनरेशन और टैक्स सारांश रिपोर्ट',
+            'पासवर्ड लॉक के साथ लोकल-फर्स्ट SQLite एन्क्रिप्शन',
+            'क्लाउड सिंकिंग के बिना तुरंत PDF स्टेटमेंट एक्सपोर्ट करें',
+          ],
+          releaseSummary:
+            'भारतीय MSME के लिए दैनिक नकदी प्रवाह और ग्राहक क्रेडिट को सुरक्षित रूप से प्रबंधित करने के लिए डिज़ाइन किया गया व्यापक बिजनेस लेजर और टैक्स सहायक।',
+        },
+        app10: {
+          id: 'app10',
+          indexLabel: '10',
+          name: 'Royal Block Blast 3D',
+          tagline: 'इमर्सिव पहेली गेम व ब्रेन टीज़र',
+          categoryLabel: 'गेम्स व मीडिया',
+          platformNote: 'Android & Web · 60 FPS WebGL',
+          sizeNote: '28.4 MB',
+          authenticBadge: '60 FPS WebGL',
+          features: [
+            'स्मूथ 3D फिजिक्स ब्लॉक प्लेसमेंट और चमकते पार्टिकल FX',
+            'शून्य बैनर विज्ञापनों के साथ अंतहीन ऑफलाइन पहेली मोड',
+            'साइबरपंक नियॉन डार्क थीम और संतोषजनक ऑडियो फीडबैक',
+            'डिवाइस पर सुरक्षित रूप से संग्रहीत लोकल हाई-स्कोर वॉल्ट',
+          ],
+          releaseSummary:
+            'मक्खन जैसी चिकनी 60 FPS WebGL एनिमेशन और शून्य दखल देने वाले विज्ञापनों वाला व्यसनी 3D ब्लॉक मिलान पहेली गेम।',
+        },
+        app11: {
+          id: 'app11',
+          indexLabel: '11',
+          name: 'MusiAmp Offline Music Player',
+          tagline: 'ऑडियोफाइल इक्वलाइजऱ व लोकल FLAC प्लेयर',
+          categoryLabel: 'गेम्स व मीडिया',
+          platformNote: 'Android & Web · वेब ऑडियो DSP',
+          sizeNote: '19.8 MB',
+          authenticBadge: 'लॉसलेस ऑडियो',
+          features: [
+            'लॉसलेस FLAC, WAV और MP3 लोकल ऑडियो प्लेबैक',
+            'स्पेशियल बास बूस्ट के साथ 10-बैंड ग्राफिक इक्वलाइजऱ',
+            'रीयल-टाइम 60 FPS हार्डवेयर फ्रीक्वेंसी स्पेक्ट्रम विजुअलाइज़र',
+            'शून्य क्लाउड स्ट्रीमिंग बैटरी खपत या सब्सक्रिप्शन लॉक',
+          ],
+          releaseSummary:
+            'पेशेवर ऑडियो DSP इक्वलाइजेशन और रीयल-टाइम WebGL फ्रीक्वेंसी स्पेक्ट्रम के साथ इंजीनियर किया गया उच्च-निष्ठा ऑफलाइन संगीत प्लेयर।',
+        },
+        app12: {
+          id: 'app12',
+          indexLabel: '12',
+          name: 'RR Command OS Launcher',
+          tagline: 'साइबरपंक Sci-Fi HUD व कस्टम टूल सुइट',
+          categoryLabel: 'सुरक्षा व पावर',
+          platformNote: 'Android & Web · Sci-Fi HUD',
+          sizeNote: '25.0 MB',
+          authenticBadge: 'Sci-Fi HUD',
+          features: [
+            'इमर्सिव Sci-Fi होलोग्राफिक लॉन्चर इंटरफ़ेस',
+            'त्वरित हार्डवेयर RAM मॉनिटर और बैटरी सेवर मोड',
+            'कस्टमाइज़ करने योग्य नियॉन थीम और साउंड FX',
+            'एन्क्रिप्टेड ऐप शॉर्टकट ड्रॉअर और गोपनीयता लॉकर',
+          ],
+          releaseSummary:
+            'रीयल-टाइम सिस्टम विजेट, सुरक्षित ऐप लॉकर और नियॉन HUD थीम के साथ अपने डिवाइस को एक कुलीन भविष्य के कमांड सेंटर में बदलें।',
         },
       },
     },

@@ -821,32 +821,168 @@ export const APP_SLIDES: Record<AppAnchorId, AppSlideSpec[]> = {
       renderMode: 'photo',
       image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80',
       accentTone: 'violet',
-      en: { title: 'Biometric Lock Simulation', subtitle: 'Advanced security defense and intruder snapshot', stat: 'Biometric Shield' },
-      hi: { title: 'बायोमेट्रिक लॉक सिमुलेशन', subtitle: 'उन्नत सुरक्षा रक्षा और घुसपैठिए की तस्वीर', stat: 'बायोमेट्रिक शील्ड' }
+      en: { title: 'Instant UPI Soundbox', subtitle: 'Voice payment confirmation for retail stores', stat: 'Voice Alerts' },
+      hi: { title: 'इंस्टेंट UPI साउंडबॉक्स', subtitle: 'रिटेल स्टोर्स के लिए वॉइस पेमेंट कन्फर्मेशन', stat: 'वॉइस अलर्ट' }
     },
     {
       id: 'musi-eq',
       renderMode: 'photo',
       image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80',
       accentTone: 'indigo',
-      en: { title: 'AES-256 App Locker', subtitle: 'Protect social, messaging and banking applications', stat: 'AES-256 Lock' },
-      hi: { title: 'AES-256 ऐप लॉकर', subtitle: 'सोशल, मैसेजिंग और बैंकिंग ऐप्स की सुरक्षा', stat: 'AES-256 लॉक' }
+      en: { title: 'Dynamic QR Generator', subtitle: 'Instant merchant payment code receiver', stat: 'QR Receiver' },
+      hi: { title: 'डायनेमिक QR जनरेटर', subtitle: 'तत्काल मर्चेंट पेमेंट कोड रिसीवर', stat: 'QR रिसीवर' }
     },
     {
       id: 'musi-8d',
       renderMode: 'photo',
       image: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=900&q=80',
       accentTone: 'sky',
-      en: { title: 'Cyber Shield Themes', subtitle: 'Customizable protective skins and alert tones', stat: 'Shield Themes' },
-      hi: { title: 'साइबर शील्ड थीम', subtitle: 'कस्टमाइज़ेबल सुरक्षा स्किन और अलर्ट टोन', stat: 'शील्ड थीम' }
+      en: { title: 'Daily Collection Ledger', subtitle: 'Offline SQLite ledger with zero commission', stat: '0% Commission' },
+      hi: { title: 'दैनिक कलेक्शन लेजर', subtitle: 'शून्य कमीशन के साथ ऑफलाइन SQLite लेजर', stat: '0% कमीशन' }
     },
     {
       id: 'musi-bass',
       renderMode: 'photo',
       image: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&q=80',
       accentTone: 'emerald',
-      en: { title: 'Zero Telemetry Privacy', subtitle: 'Complete local control with no external tracking', stat: 'Zero Telemetry' },
-      hi: { title: 'शून्य टेलीमेट्री प्राइवेसी', subtitle: 'बिना बाहरी ट्रैकिंग के पूर्ण स्थानीय नियंत्रण', stat: 'ज़ीरो टेलीमेट्री' }
+      en: { title: 'Zero Fee Operations', subtitle: 'Direct bank settlement with no hidden fees', stat: 'Zero Fees' },
+      hi: { title: 'शून्य शुल्क संचालन', subtitle: 'बिना किसी छिपे शुल्क के सीधा बैंक सेटलमेंट', stat: 'ज़ीरो फीस' }
+    },
+  ],
+  app9: [
+    {
+      id: 'cv-exec-blue',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: { title: 'Udhaar Credit Tracker', subtitle: 'Customer credit books with WhatsApp reminders', stat: 'Credit Ledger' },
+      hi: { title: 'उधार क्रेडिट ट्रैकर', subtitle: 'WhatsApp रिमाइंडर के साथ कस्टमर क्रेडिट बुक', stat: 'क्रेडिट लेजर' }
+    },
+    {
+      id: 'cv-tech-dev',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'GST Invoice Generator', subtitle: 'Automatic tax summary reports & invoices', stat: 'GST Invoices' },
+      hi: { title: 'GST चालान जनरेटर', subtitle: 'स्वचालित टैक्स सारांश रिपोर्ट और चालान', stat: 'GST चालान' }
+    },
+    {
+      id: 'cv-fresher',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: 'Local SQLite Vault', subtitle: 'Password-locked local business records', stat: 'Password Lock' },
+      hi: { title: 'लोकल SQLite वॉल्ट', subtitle: 'पासवर्ड-लॉक स्थानीय व्यावसायिक रिकॉर्ड', stat: 'पासवर्ड लॉक' }
+    },
+    {
+      id: 'cv-export',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: 'Instant PDF Statements', subtitle: 'Export financial reports without cloud sync', stat: 'PDF Export' },
+      hi: { title: 'इंस्टेंट PDF स्टेटमेंट', subtitle: 'क्लाउड सिंक के बिना वित्तीय रिपोर्ट एक्सपोर्ट करें', stat: 'PDF एक्सपोर्ट' }
+    },
+  ],
+  app10: [
+    {
+      id: 'pdf-scanner',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: '60 FPS 3D Block Puzzle', subtitle: 'Immersive physics block placement & glow FX', stat: '60 FPS WebGL' },
+      hi: { title: '60 FPS 3D ब्लॉक पहेली', subtitle: 'इमर्सिव फिजिक्स ब्लॉक प्लेसमेंट और ग्लो FX', stat: '60 FPS WebGL' }
+    },
+    {
+      id: 'pdf-filter',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'Endless Offline Mode', subtitle: 'Play anywhere with zero banner advertisements', stat: 'Zero Ads' },
+      hi: { title: 'अंतहीन ऑफलाइन मोड', subtitle: 'शून्य बैनर विज्ञापनों के साथ कहीं भी खेलें', stat: 'ज़ीरो विज्ञापन' }
+    },
+    {
+      id: 'pdf-merge',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: 'Cyberpunk Neon Themes', subtitle: 'Stunning visual effects & audio feedback', stat: 'Neon Themes' },
+      hi: { title: 'साइबरपंक नियॉन थीम', subtitle: 'शानदार दृश्य प्रभाव और ऑडियो फीडबैक', stat: 'नियॉन थीम' }
+    },
+    {
+      id: 'pdf-lock',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Local High-Score Vault', subtitle: 'Secure local storage for personal records', stat: 'Local Scores' },
+      hi: { title: 'लोकल हाई-स्कोर वॉल्ट', subtitle: 'व्यक्तिगत रिकॉर्ड के लिए सुरक्षित स्थानीय भंडारण', stat: 'लोकल स्कोर' }
+    },
+  ],
+  app11: [
+    {
+      id: 'musi-vinyl',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'amber',
+      en: { title: 'Lossless FLAC Player', subtitle: 'Audiophile grade local audio playback', stat: 'Lossless FLAC' },
+      hi: { title: 'लॉसलेस FLAC प्लेयर', subtitle: 'ऑडियोफाइल ग्रेड लोकल ऑडियो प्लेबैक', stat: 'लॉसलेस FLAC' }
+    },
+    {
+      id: 'musi-eq',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: '10-Band Graphic Equalizer', subtitle: 'Spatial bass boost & custom audio presets', stat: '10-Band EQ' },
+      hi: { title: '10-बैंड ग्राफिक इक्वलाइजऱ', subtitle: 'स्पेशियल बास बूस्ट और कस्टम ऑडियो प्रीसेट', stat: '10-बैंड EQ' }
+    },
+    {
+      id: 'musi-8d',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: '60 FPS Spectrum Visualizer', subtitle: 'Real-time hardware frequency spectrums', stat: 'Spectrum FX' },
+      hi: { title: '60 FPS स्पेक्ट्रम विजुअलाइज़र', subtitle: 'रीयल-टाइम हार्डवेयर फ्रीक्वेंसी स्पेक्ट्रम', stat: 'स्पेक्ट्रम FX' }
+    },
+    {
+      id: 'musi-bass',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Zero Cloud Battery Drain', subtitle: 'Play local music without subscription locks', stat: '0% Cloud Drain' },
+      hi: { title: 'शून्य क्लाउड बैटरी खपत', subtitle: 'सब्सक्रिप्शन लॉक के बिना लोकल संगीत बजाएं', stat: '0% क्लाउड ड्रेन' }
+    },
+  ],
+  app12: [
+    {
+      id: 'vault-calc',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'violet',
+      en: { title: 'Sci-Fi Holographic HUD', subtitle: 'Immersive cyberpunk launcher interface', stat: 'Sci-Fi HUD' },
+      hi: { title: 'Sci-Fi होलोग्राफिक HUD', subtitle: 'इमर्सिव साइबरपंक लॉन्चर इंटरफ़ेस', stat: 'Sci-Fi HUD' }
+    },
+    {
+      id: 'vault-pin',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'sky',
+      en: { title: 'Quick RAM & Battery Monitor', subtitle: 'Real-time device performance widgets', stat: 'Hardware HUD' },
+      hi: { title: 'त्वरित RAM व बैटरी मॉनिटर', subtitle: 'रीयल-टाइम डिवाइस प्रदर्शन विजेट', stat: 'हार्डवेयर HUD' }
+    },
+    {
+      id: 'vault-photos',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'indigo',
+      en: { title: 'Neon Accent Themes', subtitle: 'Customizable sound FX and cyber themes', stat: 'Neon Themes' },
+      hi: { title: 'नियॉन Accent थीम', subtitle: 'कस्टमाइज़ करने योग्य साउंड FX और साइबर थीम', stat: 'नियॉन थीम' }
+    },
+    {
+      id: 'vault-notes',
+      renderMode: 'photo',
+      image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=900&q=80',
+      accentTone: 'emerald',
+      en: { title: 'Encrypted App Drawer', subtitle: 'Secure application shortcuts & privacy locker', stat: 'Secure Drawer' },
+      hi: { title: 'एन्क्रिप्टेड ऐप ड्रॉअर', subtitle: 'सुरक्षित एप्लिकेशन शॉर्टकट और गोपनीयता लॉकर', stat: 'सुरक्षित ड्रॉअर' }
     },
   ],
 };

@@ -11,10 +11,14 @@ import { LiveThemeBackdrop } from './components/LiveThemeBackdrop';
 import { ModelStudioView } from './components/ModelStudioView';
 import { Navbar } from './components/Navbar';
 import { SecretHologramModal } from './components/SecretHologramModal';
+import { ShareModal } from './components/ShareModal';
 import { AIChatAssistantWidget } from './components/AIChatAssistantWidget';
 import { NotFoundView } from './components/NotFoundView';
+import { SpringTiltController } from './components/SpringTiltController';
+import { GooeySvgFilterDefs } from './components/GooeyLiquidButton';
 import { DICTIONARY, type LanguageCode } from './data/i18n';
 import { applySeoMetadata } from './utils/seo';
+import type { StudioProjectTransfer } from './utils/studioFeatures';
 import {
   extractAppAnchor,
   formatRouteHash,
@@ -52,13 +56,15 @@ export default function App() {
   });
 
   const [visualTheme, setVisualTheme] = useState<VisualThemeId>(() => {
-    if (typeof document === 'undefined') return 'light';
+    if (typeof document === 'undefined') return 'amoled';
     return parseVisualTheme(
       document.documentElement.getAttribute('data-visual-theme')
     );
   });
 
   const [isSecretModalOpen, setIsSecretModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [studioTransfer, setStudioTransfer] = useState<StudioProjectTransfer | null>(null);
 
   const pageContainerRef = useRef<HTMLDivElement>(null);
   const isFirstRenderRef = useRef(true);
@@ -180,6 +186,11 @@ export default function App() {
     }
   };
 
+  const handleUseStudioLook = (transfer: StudioProjectTransfer) => {
+    setStudioTransfer(transfer);
+    navigate('home');
+  };
+
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'hi' : 'en'));
   const cycleTheme = () => setVisualTheme((prev) => getNextVisualTheme(prev));
 
@@ -191,11 +202,15 @@ export default function App() {
       data-target-route={targetRoute}
       data-theme={visualTheme}
       data-lang={lang}
-      className="relative min-h-screen flex flex-col pb-20 bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200 overflow-x-clip"
+      className="relative min-h-screen flex flex-col pb-24 bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-200 overflow-x-clip"
     >
       <LiveThemeBackdrop visualTheme={visualTheme} />
 
       <CustomCursor />
+
+      <SpringTiltController />
+
+      <GooeySvgFilterDefs />
 
       <Navbar
         onNavigate={navigate}
@@ -205,6 +220,7 @@ export default function App() {
         onCycleTheme={cycleTheme}
         copy={copy}
         onOpenSecretModal={() => setIsSecretModalOpen(true)}
+        onOpenShareModal={() => setIsShareModalOpen(true)}
       />
 
       <main className="relative z-10 flex-1">
@@ -214,13 +230,25 @@ export default function App() {
           className="will-change-[opacity,transform]"
         >
           {displayedRoute === 'home' && (
-            <HomeView visualTheme={visualTheme} lang={lang} onNavigate={navigate} copy={copy} />
+            <HomeView
+              visualTheme={visualTheme}
+              lang={lang}
+              onNavigate={navigate}
+              copy={copy}
+              studioTransfer={studioTransfer}
+              onClearStudioTransfer={() => setStudioTransfer(null)}
+            />
           )}
           {displayedRoute === 'apps' && (
             <AppsStoreView initialAnchor={appAnchor} lang={lang} copy={copy} />
           )}
           {displayedRoute === '3d-lab' && (
-            <ModelStudioView visualTheme={visualTheme} lang={lang} copy={copy} />
+            <ModelStudioView
+              visualTheme={visualTheme}
+              lang={lang}
+              copy={copy}
+              onUseStudioLook={handleUseStudioLook}
+            />
           )}
           {displayedRoute === 'about' && <AboutView lang={lang} copy={copy} onNavigate={navigate} />}
           {displayedRoute === 'legal' && <LegalSupportView copy={copy} />}
@@ -228,7 +256,7 @@ export default function App() {
         </div>
       </main>
 
-      <Footer copy={copy} />
+      <Footer copy={copy} onOpenShareModal={() => setIsShareModalOpen(true)} />
 
       <BottomDock activeRoute={targetRoute} onNavigate={navigate} copy={copy} />
 
@@ -238,6 +266,12 @@ export default function App() {
         onNavigate={navigate}
         onCycleTheme={cycleTheme}
         visualTheme={visualTheme}
+      />
+
+      <ShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        lang={lang}
       />
 
       <AIChatAssistantWidget />

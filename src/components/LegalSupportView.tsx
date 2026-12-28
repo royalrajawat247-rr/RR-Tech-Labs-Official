@@ -5,7 +5,6 @@ import {
   FileCheck,
   HardDrive,
   Lock,
-  Mail,
   Send,
   ShieldCheck,
   Sparkles,
@@ -20,6 +19,20 @@ import {
   type SupportFormErrors,
   type SupportFormInput,
 } from '../utils/supportForm';
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  SUPPORT_EMAIL,
+  TELEGRAM_URL,
+  WHATSAPP_CHANNEL_URL,
+} from '../data/verifiedApps';
+import { CopyInstagramButton } from './CopyInstagramButton';
+import {
+  GmailBrandIcon,
+  InstagramBrandIcon,
+  TelegramBrandIcon,
+  WhatsAppBrandIcon,
+} from './SocialBrandIcons';
 
 type LegalTab = 'privacy' | 'terms' | 'faq' | 'support';
 
@@ -102,7 +115,7 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
       {/* JobReady-Style VIP Corporate Feature Box */}
       <div
         data-testid="vip-corporate-card"
-        className="mt-5 relative rounded-2xl border border-purple-500/40 bg-gradient-to-br from-[#1e1338] via-[#160d2b] to-[#241026] text-white p-4 sm:p-6 shadow-[0_12px_40px_rgba(147,51,234,0.18)] overflow-hidden break-words"
+        className="smoked-card-hover mt-5 relative rounded-2xl border border-purple-500/40 bg-gradient-to-br from-[#1e1338] via-[#160d2b] to-[#241026] text-white p-4 sm:p-6 shadow-[0_12px_40px_rgba(147,51,234,0.18)] overflow-hidden break-words"
       >
         {/* Specular Background Glows */}
         <div
@@ -165,12 +178,56 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
 
           {/* Bottom Full-Width Pill inside the card */}
           <a
-            href="mailto:royalrajawat247@gmail.com?subject=RR%20Tech%20Labs%20Publisher%20Support"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600/35 via-indigo-600/30 to-amber-500/35 hover:from-purple-600/50 hover:to-amber-500/50 border border-purple-400/40 hover:border-amber-400/60 text-white text-xs sm:text-sm font-semibold transition-all shadow-[0_0_16px_rgba(168,85,247,0.22)] active:scale-[0.99] cursor-pointer"
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-purple-600/35 via-indigo-600/30 to-amber-500/35 hover:from-purple-600/50 hover:to-amber-500/50 border border-purple-400/40 hover:border-amber-400/60 text-white text-xs sm:text-sm font-semibold transition-all shadow-[0_0_16px_rgba(168,85,247,0.22)] active:scale-[0.99] cursor-pointer"
           >
-            <Mail className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-            <span className="break-all">Direct Support: royalrajawat247@gmail.com</span>
+            <GmailBrandIcon size={18} />
+            <span className="break-all">Direct Support: {SUPPORT_EMAIL}</span>
           </a>
+
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs max-w-full">
+            <span className="inline-flex items-center gap-1 max-w-full">
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-pink-400/35 bg-[rgba(10,10,15,0.78)] hover:border-pink-400 text-pink-100 [overflow-wrap:anywhere]"
+              >
+                <InstagramBrandIcon size={16} />
+                <span>Follow • @{INSTAGRAM_HANDLE}</span>
+                <span className="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[10px] font-bold text-pink-200 shrink-0">
+                  Follow
+                </span>
+              </a>
+              <CopyInstagramButton compact />
+            </span>
+            <a
+              href={TELEGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="RR Free Tech & AI Tools — Telegram Channel"
+              className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-sky-400/35 bg-[rgba(10,10,15,0.78)] hover:border-sky-400 text-sky-100 [overflow-wrap:anywhere]"
+            >
+              <TelegramBrandIcon size={16} />
+              <span>Join • RR Free Tech &amp; AI Tools</span>
+              <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0">
+                Join
+              </span>
+            </a>
+            <a
+              href={WHATSAPP_CHANNEL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="WhatsApp Channel"
+              className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-emerald-400/40 bg-[rgba(10,10,15,0.78)] hover:border-emerald-300 text-emerald-100 [overflow-wrap:anywhere]"
+            >
+              <WhatsAppBrandIcon size={16} />
+              <span>Join • WhatsApp Channel</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-200 shrink-0">
+                Join
+              </span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -206,7 +263,7 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
       </div>
 
       {/* Tab Content Panels */}
-      <div className="mt-4 rounded-xl sm:rounded-2xl border p-4 sm:p-6 theme-surface break-words">
+      <div className="smoked-card-hover mt-4 rounded-xl sm:rounded-2xl border p-4 sm:p-6 theme-surface break-words">
         {activeTab === 'privacy' && (
           <article role="tabpanel" aria-label={copy.legal.tabs.privacy} className="space-y-4">
             <div className="border-b border-[var(--border-hairline)] pb-3">
@@ -326,7 +383,7 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
                 href={`mailto:${COMPANY_INFO.email}`}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border-hairline)] text-[var(--ink-primary)] hover:border-[var(--accent)] whitespace-nowrap shrink-0 self-start"
               >
-                <Mail className="w-3.5 h-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
+                <GmailBrandIcon size={16} />
                 {copy.legal.openMailClient}
               </a>
             </div>

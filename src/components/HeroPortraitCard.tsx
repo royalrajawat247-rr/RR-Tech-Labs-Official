@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, Upload, Zap, ShieldCheck, Mail, Globe, Layers, Settings2 } from 'lucide-react';
+import { Sparkles, Upload, Zap, ShieldCheck, Globe, Layers, Settings2 } from 'lucide-react';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
+import { GmailBrandIcon } from './SocialBrandIcons';
 
 interface HeroPortraitCardProps {
   lang: LanguageCode;
@@ -522,7 +523,7 @@ export function HeroPortraitCard({ lang, copy }: HeroPortraitCardProps) {
                     </div>
                   </div>
                   <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2 flex items-center gap-2 text-xs">
-                    <Mail className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                    <GmailBrandIcon size={16} />
                     <span className="font-mono text-gray-200 text-[11px] truncate">royalrajawat247@gmail.com</span>
                   </div>
                 </div>

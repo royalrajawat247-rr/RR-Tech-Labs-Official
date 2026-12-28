@@ -1,52 +1,101 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
   Box,
-  Cpu,
-  HardDrive,
-  Layers,
+  Check,
+  CheckCircle2,
   Send,
-  ShieldCheck,
+  Smartphone,
   Sparkles,
 } from 'lucide-react';
-import { COMPANY_INFO } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
+import { SUPPORT_EMAIL } from '../data/verifiedApps';
 import type { PageRoute } from '../utils/router';
+import { Floating3DBadge, type FloatingBadgeId } from './Floating3DBadges';
+import type { ServicePackageItem } from '../utils/servicePackages';
 import {
-  buildPackageInquiryPrefill,
-  type ServicePackageItem,
-} from '../utils/servicePackages';
+  buildStudioInquiryTransferDraft,
+  type StudioProjectTransfer,
+} from '../utils/studioFeatures';
 import {
   buildProjectOrderMailto,
+  buildProjectOrderWhatsAppUrl,
+  INQUIRY_CAPABILITIES,
+  type InquiryCapabilityId,
   type ProjectOrderType,
 } from '../utils/supportForm';
 import type { VisualThemeId } from '../utils/theme';
-import { AppBenchmarkTable } from './AppBenchmarkTable';
-import { HeroPortraitCard } from './HeroPortraitCard';
+import { ClientTestLab } from './ClientTestLab';
 import { HeroHologramShowcase } from './HeroHologramShowcase';
 import { ServicePackagesSection } from './ServicePackagesSection';
+import { TestimonialsSlider } from './TestimonialsSlider';
+import { GooeyLiquidButton } from './GooeyLiquidButton';
+import { LiquidBubbleButton } from './LiquidBubbleButton';
 
 interface HomeViewProps {
   visualTheme: VisualThemeId;
   lang: LanguageCode;
   onNavigate: (route: PageRoute) => void;
   copy: SiteDictionary;
+  studioTransfer?: StudioProjectTransfer | null;
+  onClearStudioTransfer?: () => void;
 }
 
-const PILLAR_ICONS = {
-  offline: HardDrive,
-  privacy: ShieldCheck,
-  webgl: Cpu,
-} as const;
+const PILLAR_BADGES: Record<string, FloatingBadgeId> = {
+  offline: 'offline',
+  privacy: 'zero-cloud',
+  webgl: 'webgl-3d',
+};
 
-const SERVICE_ICONS = [Box, Layers, Sparkles] as const;
+const PACKAGE_CAPABILITY_MAP: Record<ServicePackageItem['id'], InquiryCapabilityId[]> = {
+  'digital-card': ['business-portal'],
+  'catalog-webapp': ['business-portal', 'billing-khata'],
+  'custom-portfolio': ['showcase-3d', 'booking-lead'],
+};
 
-export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps) {
+export function HomeView({
+  visualTheme,
+  lang,
+  onNavigate,
+  copy,
+  studioTransfer,
+  onClearStudioTransfer,
+}: HomeViewProps) {
+  const isHi = lang === 'hi';
   const [orderType, setOrderType] = useState<ProjectOrderType>('3D Website');
+  const [selectedCapabilities, setSelectedCapabilities] = useState<InquiryCapabilityId[]>([
+    'business-portal',
+  ]);
   const [requirement, setRequirement] = useState('');
   const [inquiryDispatched, setInquiryDispatched] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!studioTransfer) return;
+    const draft = buildStudioInquiryTransferDraft(studioTransfer, lang);
+    setOrderType('3D Website');
+    setSelectedCapabilities(['showcase-3d', 'business-portal']);
+    setRequirement(draft.requirementText);
+    setInquiryDispatched(false);
+
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById('project-inquiry-card');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      onClearStudioTransfer?.();
+    }, 380);
+
+    return () => window.clearTimeout(timer);
+  }, [studioTransfer, lang, onClearStudioTransfer]);
+
+  const toggleCapability = (capId: InquiryCapabilityId) => {
+    setSelectedCapabilities((prev) =>
+      prev.includes(capId) ? prev.filter((item) => item !== capId) : [...prev, capId]
+    );
+    if (inquiryDispatched) setInquiryDispatched(false);
+  };
 
   const scrollToInquiry = (presetType?: ProjectOrderType) => {
     if (presetType) {
@@ -62,7 +111,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
   const handleSelectPackage = (pkg: ServicePackageItem) => {
     setSelectedPackageId(pkg.id);
     setOrderType(pkg.orderType);
-    setRequirement(buildPackageInquiryPrefill(pkg, lang));
+    setSelectedCapabilities(PACKAGE_CAPABILITY_MAP[pkg.id] ?? ['custom-idea']);
     setInquiryDispatched(false);
     const el = document.getElementById('project-inquiry-card');
     if (el) {
@@ -70,7 +119,49 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
     }
   };
 
-  const mailtoHref = buildProjectOrderMailto(orderType, requirement, COMPANY_INFO.email);
+  const mailtoHref = buildProjectOrderMailto(
+    orderType,
+    requirement,
+    SUPPORT_EMAIL,
+    selectedCapabilities,
+    lang
+  );
+  const whatsappHref = buildProjectOrderWhatsAppUrl(
+    orderType,
+    requirement,
+    selectedCapabilities,
+    lang
+  );
+
+  const provenItems = [
+    {
+      id: 'live-apps',
+      icon: CheckCircle2,
+      colorClass: 'text-emerald-300',
+      title: isHi ? '6 लाइव ऑफ़लाइन ऐप्स' : '6 Live Offline Apps',
+      desc: isHi
+        ? 'असली फोन पर पहले से चालू (बिना लॉगिन, बिना वॉटरमार्क)।'
+        : 'already running on real phones (zero login, zero watermark).',
+    },
+    {
+      id: 'custom-quote',
+      icon: Sparkles,
+      colorClass: 'text-sky-300',
+      title: isHi ? 'आइडिया जांच के बाद कस्टम कोट' : 'Custom Quote After Idea Check',
+      desc: isHi
+        ? 'WhatsApp या ईमेल पर कोई भी कॉन्सेप्ट साझा करें और सही प्लान पाएं।'
+        : 'share any concept on WhatsApp or Email and get a tailored scope.',
+    },
+    {
+      id: 'phone-preview',
+      icon: Smartphone,
+      colorClass: 'text-purple-300',
+      title: isHi ? 'पहले अपने फोन पर लाइव प्रीव्यू' : 'Live Phone Preview First',
+      desc: isHi
+        ? 'फाइनल हैंडओवर से पहले सीधे अपने ही फोन पर वर्किंग बिल्ड जांचें।'
+        : 'test the working build directly on your own phone before final handover.',
+    },
+  ];
 
   return (
     <section aria-labelledby="hero-brand-heading" className="w-full">
@@ -88,7 +179,7 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
             <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
               {copy.home.eyebrow}
             </p>
-            <h2 className="mt-1 font-display text-[22px] sm:text-3xl font-bold leading-snug tracking-tight text-[var(--ink-primary)] text-balance">
+            <h2 className="mt-1 font-display text-[22px] sm:text-3xl font-bold leading-snug tracking-tight rr-gradient-text text-balance">
               {copy.home.headline}
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-[var(--ink-muted)] max-w-2xl leading-relaxed">
@@ -96,56 +187,56 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
             </p>
           </div>
 
-          <div className="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2">
-            <button
-              type="button"
-              data-testid="home-explore-apps-cta"
+          <div className="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2.5">
+            <GooeyLiquidButton
+              testId="home-explore-apps-cta"
+              variant="primary"
               onClick={() => onNavigate('apps')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 min-h-[40px] text-xs sm:text-sm shrink-0"
             >
-              <span>{copy.home.exploreAppsCta}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              data-testid="home-order-project-cta"
+              <span className="rr-gradient-text-soft">{copy.home.exploreAppsCta}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+            </GooeyLiquidButton>
+            <GooeyLiquidButton
+              testId="home-order-project-cta"
+              variant="install"
               onClick={() => scrollToInquiry()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 min-h-[40px] text-xs sm:text-sm shrink-0"
             >
-              <span>{copy.home.orderProjectCta}</span>
-              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
+              <span className="rr-gradient-text-soft">{copy.home.orderProjectCta}</span>
+              <ArrowDown className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+            </GooeyLiquidButton>
+            <GooeyLiquidButton
+              variant="ghost"
               onClick={() => onNavigate('3d-lab')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-[var(--ink-primary)] hover:border-[var(--accent)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 min-h-[40px] text-xs shrink-0"
             >
-              <Box className="w-3.5 h-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
-              <span>{copy.home.studioCta}</span>
-            </button>
+              <Box className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
+              <span className="rr-gradient-text-soft">{copy.home.studioCta}</span>
+            </GooeyLiquidButton>
           </div>
         </div>
 
-        {/* 1. Real Engineering Pillars (3 Compact Frosted Glass Cards) */}
+        {/* 1. Compact Horizontal 3-Column Mini Pill Bar */}
         <div
           data-testid="home-engineering-pillars"
-          className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
+          style={{ gap: '8px' }}
+          className="mt-3.5 grid grid-cols-3"
         >
-          {copy.home.pillars.map((pillar) => {
-            const Icon = PILLAR_ICONS[pillar.id];
+          {copy.home.pillars.map((pillar, idx) => {
+            const badgeId = PILLAR_BADGES[pillar.id] ?? 'offline';
             return (
               <div
                 key={pillar.id}
-                className="smoked-card-hover rounded-xl border p-3.5 theme-surface flex items-center gap-3"
+                style={{ padding: '10px 8px', gap: '8px' }}
+                className="smoked-card-hover rounded-xl border theme-surface flex items-center min-w-0"
               >
-                <div className="w-9 h-9 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent)]/30 flex items-center justify-center shrink-0">
-                  <Icon className="w-4 h-4 text-[var(--accent-ink)]" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--ink-primary)] leading-tight">
+                <Floating3DBadge id={badgeId} delaySec={idx * 0.45} size={28} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-display text-[11px] sm:text-xs font-bold tracking-tight rr-gradient-text-soft leading-tight truncate">
                     {pillar.value}
                   </div>
-                  <div className="mt-0.5 text-xs text-[var(--ink-muted)] truncate">
+                  <div className="mt-0.5 text-[9.5px] sm:text-[11px] text-gray-300 leading-tight line-clamp-1">
                     {pillar.label}
                   </div>
                 </div>
@@ -154,79 +245,72 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
           })}
         </div>
 
-        {/* 2. "What We Build" Custom Development Services Grid */}
-        <div data-testid="home-services-section" className="mt-6">
-          <div className="flex items-end justify-between gap-2 mb-3">
+        {/* 2. Compact Trust-Building "Built & Proven — Custom Anything" Strip */}
+        <div
+          data-testid="built-and-proven-strip"
+          className="smoked-card-hover mt-5 rounded-2xl border p-3.5 sm:p-4 theme-surface"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
-                {copy.home.servicesEyebrow}
+                {isHi ? 'सिद्ध क्षमता • हर कस्टम प्रोजेक्ट' : 'Verified Track Record • Flexible Scope'}
               </p>
-              <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)]">
-                {copy.home.servicesHeading}
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight rr-gradient-text-soft">
+                {isHi ? 'सिद्ध और तैयार — हर तरह का कस्टम प्रोजेक्ट' : 'Built & Proven — Custom Anything'}
               </h2>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {copy.home.services.map((service, idx) => {
-              const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {provenItems.map((item) => {
+              const Icon = item.icon;
               return (
                 <div
-                  key={service.id}
-                  className="smoked-card-hover rounded-xl border p-3.5 theme-surface flex flex-col justify-between gap-3"
+                  key={item.id}
+                  data-testid={`proven-item-${item.id}`}
+                  className="rounded-xl border border-white/10 bg-black/70 px-3 py-2.5 flex items-start gap-2.5"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-md bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] flex items-center justify-center shrink-0">
-                        <Icon className="w-3.5 h-3.5 text-[var(--accent-ink)]" aria-hidden="true" />
-                      </span>
-                      <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink-primary)] leading-snug">
-                        {service.title}
-                      </h3>
+                  <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${item.colorClass}`} aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-display text-xs sm:text-[13px] font-bold rr-gradient-text-soft leading-snug">
+                      {item.title}
                     </div>
-                    <p className="mt-2 text-xs text-[var(--ink-muted)] leading-relaxed">
-                      {service.description}
+                    <p className="mt-0.5 text-[11px] text-gray-300 leading-relaxed">
+                      {item.desc}
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => scrollToInquiry(service.orderType)}
-                    className="self-start inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold border border-[var(--border-hairline)] bg-[var(--bg-surface-muted)] text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer"
-                  >
-                    <span>{service.ctaLabel}</span>
-                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </button>
                 </div>
               );
             })}
           </div>
         </div>
 
-        {/* 3. Offline Performance Benchmarking Comparison Table */}
-        <AppBenchmarkTable lang={lang} />
+        {/* 3. Client Trust & Interactive Test Lab + Quick FAQ */}
+        <ClientTestLab lang={lang} />
 
-        {/* 4. Direct Project Inquiry Card (1-Tap Mailto Dispatch) */}
+        {/* 4. Direct Project Inquiry Card (Zero Fixed Price Pills, Full Capability Selector) */}
         <div
           id="project-inquiry-card"
           data-testid="direct-project-inquiry"
           className="smoked-card-hover mt-5 rounded-2xl border p-3.5 sm:p-5 theme-surface"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="lg:max-w-sm">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div className="lg:max-w-xs shrink-0">
               <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
                 {copy.home.inquiry.eyebrow}
               </p>
-              <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+              <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold tracking-tight rr-gradient-text">
                 {copy.home.inquiry.heading}
               </h2>
               <p className="mt-1 text-xs text-[var(--ink-muted)] leading-relaxed">
-                {copy.home.inquiry.subtitle}
+                {isHi
+                  ? 'प्रोजेक्ट प्रकार और मॉड्यूल चुनें — आपके आइडिया के हिसाब से 1 टैप में कस्टम कोट पाएं।'
+                  : 'Pick your build category & capabilities below to request a custom quote in 1 tap.'}
               </p>
             </div>
 
-            <div className="flex-1 space-y-2.5">
-              {/* Project Type Selector Pills */}
+            <div className="flex-1 space-y-3 min-w-0">
+              {/* Project Type Selector Buttons */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-semibold text-[var(--ink-muted)] mr-1">
                   {copy.home.inquiry.typeLabel}:
@@ -243,10 +327,10 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
                         setOrderType(typeOption);
                         setInquiryDispatched(false);
                       }}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-[var(--accent)] text-white border-[var(--accent)]'
-                          : 'bg-[var(--bg-surface-muted)] text-[var(--ink-primary)] border-[var(--border-hairline)] hover:border-[var(--accent)]'
+                          ? 'bg-gradient-to-r from-[#38BDF8]/25 to-[#C084FC]/30 text-white border-purple-400/80 shadow-[0_0_12px_rgba(168,85,247,0.3)]'
+                          : 'bg-black/70 text-[var(--ink-primary)] border-white/15 hover:border-purple-400/60'
                       }`}
                     >
                       {typeOption}
@@ -255,29 +339,72 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
                 })}
               </div>
 
-              {/* Requirement Input + 1-Tap Send Button */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  data-testid="inquiry-requirement-input"
-                  aria-label={copy.home.inquiry.requirementLabel}
-                  value={requirement}
-                  onChange={(e) => {
-                    setRequirement(e.target.value);
-                    if (inquiryDispatched) setInquiryDispatched(false);
-                  }}
-                  placeholder={copy.home.inquiry.requirementPlaceholder}
-                  className="flex-1 min-w-0 px-3 py-2 text-xs sm:text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/75 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                />
-                <a
+              {/* Clean Wrapping "What You Can Build With Me" Capability Chip Selector (Zero Fixed Prices) */}
+              <div data-testid="capability-chip-selector" className="space-y-1.5">
+                <div className="text-[11px] font-semibold text-sky-200">
+                  {isHi ? 'आप मेरे साथ क्या बनवा सकते हैं:' : 'What You Can Build With Me:'}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {INQUIRY_CAPABILITIES.map((cap) => {
+                    const selected = selectedCapabilities.includes(cap.id);
+                    return (
+                      <button
+                        key={cap.id}
+                        type="button"
+                        data-testid={`capability-chip-${cap.id}`}
+                        aria-pressed={selected}
+                        onClick={() => toggleCapability(cap.id)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                          selected
+                            ? 'border-emerald-400/75 bg-emerald-500/15 text-emerald-100 shadow-[0_0_10px_rgba(52,211,153,0.2)]'
+                            : 'border-white/15 bg-black/65 text-gray-300 hover:border-sky-400/60 hover:text-white'
+                        }`}
+                      >
+                        {selected && <Check className="w-3 h-3 text-emerald-300 shrink-0" aria-hidden="true" />}
+                        <span>{isHi ? cap.labelHi : cap.labelEn}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Requirement Input */}
+              <input
+                type="text"
+                data-testid="inquiry-requirement-input"
+                aria-label={copy.home.inquiry.requirementLabel}
+                value={requirement}
+                onChange={(e) => {
+                  setRequirement(e.target.value);
+                  if (inquiryDispatched) setInquiryDispatched(false);
+                }}
+                placeholder={copy.home.inquiry.requirementPlaceholder}
+                className="w-full min-w-0 px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-white/15 bg-black/80 text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]/75 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              />
+
+              {/* 1-Tap Custom Quote Actions: Email + WhatsApp */}
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <GooeyLiquidButton
                   href={mailtoHref}
-                  data-testid="send-project-order-btn"
+                  testId="send-project-order-btn"
+                  variant="primary"
                   onClick={() => setInquiryDispatched(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white transition-colors whitespace-nowrap shrink-0"
+                  className="px-4 min-h-[42px] text-xs shrink-0"
                 >
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{copy.home.inquiry.sendBtn}</span>
-                </a>
+                  <Send className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                  <span className="rr-gradient-text-soft">{copy.home.inquiry.sendBtn}</span>
+                </GooeyLiquidButton>
+
+                <LiquidBubbleButton
+                  variant="whatsapp"
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  testId="inquiry-whatsapp-quote-btn"
+                  onClick={() => setInquiryDispatched(true)}
+                >
+                  {isHi ? 'WhatsApp पर कस्टम कोट पाएं' : 'Request Custom Quote on WhatsApp'}
+                </LiquidBubbleButton>
               </div>
 
               {inquiryDispatched && (
@@ -286,19 +413,22 @@ export function HomeView({ visualTheme, lang, onNavigate, copy }: HomeViewProps)
                   data-testid="inquiry-status-msg"
                   className="text-[11px] font-medium text-[var(--accent-ink)]"
                 >
-                  {copy.home.inquiry.sentStatus} {orderType} → {COMPANY_INFO.email}
+                  {copy.home.inquiry.sentStatus} {orderType} → {SUPPORT_EMAIL}
                 </p>
               )}
             </div>
           </div>
         </div>
 
-        {/* 5. Service Packages Section immediately below Direct Project Inquiry */}
+        {/* 5. Service Packages Section */}
         <ServicePackagesSection
           lang={lang}
           selectedPackageId={selectedPackageId}
           onSelectPackage={handleSelectPackage}
         />
+
+        {/* 6. Client Testimonials Horizontal Slider */}
+        <TestimonialsSlider lang={lang} />
       </div>
     </section>
   );

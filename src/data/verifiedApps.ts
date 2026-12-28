@@ -19,6 +19,7 @@ export interface VerifiedLiveApp {
   sizeNote: string;
   features: string[];
   featuresHi: string[];
+  slideImages?: readonly (string | undefined)[];
 }
 
 export interface UpcomingApp {
@@ -33,6 +34,7 @@ export interface UpcomingApp {
   categoryLabel: string;
   categoryLabelHi: string;
   iconId: VerifiedAppIconId;
+  slideImages?: readonly (string | undefined)[];
 }
 
 export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
@@ -53,6 +55,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '18.2 MB',
     features: ['ATS keyword check', 'Zero watermark PDF', 'On-device storage'],
     featuresHi: ['ATS कीवर्ड जांच', 'बिना वॉटरमार्क PDF', 'डिवाइस पर सुरक्षित'],
+    slideImages: [
+      '/src/assets/images/cv_1_folio_3d_1798449599672.jpg',
+      '/src/assets/images/cv_2_ats_dial_3d_1798449599434.jpg',
+      '/src/assets/images/cv_3_templates_3d_1798449599793.jpg',
+      '/src/assets/images/cv_4_pdf_plate_3d_1798449602814.jpg',
+      '/src/assets/images/cv_5_vault_box_3d_1798449599700.jpg',
+    ],
   },
   {
     id: 'purepdf-scanner',
@@ -71,6 +80,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '21.6 MB',
     features: ['Perspective crop', 'Merge & compress', '100% offline'],
     featuresHi: ['ऑटो क्रॉप और स्कैन', 'मर्ज और कम्प्रेस', '100% ऑफ़लाइन'],
+    slideImages: [
+      undefined, // Keep Slide 1/5 "Desk Viewfinder Auto-Crop" college notes canvas untouched
+      '/src/assets/images/pdf_2_laser_split_3d_1798449601586.jpg',
+      undefined, // Unified straight-aligned A4 Ring-Binder Copy (pdf-3)
+      '/src/assets/images/pdf_4_compress_gauge_3d_1798449601879.jpg',
+      undefined, // Unified gold padlock + centered 4-key metal keypad (pdf-5)
+    ],
   },
   {
     id: 'royal-vault',
@@ -89,6 +105,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '14.5 MB',
     features: ['Dual-PIN vault', 'AES local storage', 'Auto-lock shield'],
     featuresHi: ['डुअल-पिन वॉल्ट', 'AES लोकल स्टोरेज', 'ऑटो-लॉक सुरक्षा'],
+    slideImages: [
+      '/src/assets/images/rv_1_calc_slab_3d_1798449627301.jpg',
+      '/src/assets/images/rv_2_vault_wheel_3d_1798449624037.jpg',
+      '/src/assets/images/rv_3_photo_grid_3d_1798449628190.jpg',
+      undefined, // Unified brushed-emerald security ledger plate (rv-4)
+      '/src/assets/images/rv_5_autolock_shield_3d_1798449630165.jpg',
+    ],
   },
   {
     id: 'rr-digital-seva',
@@ -107,6 +130,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '12.4 MB',
     features: ['Hindi & English', 'Scheme checklists', 'Offline ready'],
     featuresHi: ['हिंदी और अंग्रेजी', 'योजना चेकलिस्ट', 'ऑफ़लाइन रेडी'],
+    slideImages: [
+      '/src/assets/images/ds_1_scheme_plates_3d_1798449668537.jpg',
+      '/src/assets/images/ds_2_checklist_slate_3d_1798449630502.jpg',
+      '/src/assets/images/ds_3_eligibility_box_3d_1798449630325.jpg',
+      '/src/assets/images/ds_4_portal_plaques_3d_1798449668851.jpg',
+      '/src/assets/images/ds_5_offline_case_3d_1798449630230.jpg',
+    ],
   },
   {
     id: 'stylish-fonts',
@@ -125,6 +155,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '8.4 MB',
     features: ['100+ font styles', 'Gaming symbols', 'Instant 1-tap copy'],
     featuresHi: ['100+ फ़ॉन्ट स्टाइल्स', 'गेमिंग सिंबल्स', '1-टैप कॉपी'],
+    slideImages: [
+      '/src/assets/images/sf_1_unicode_bars_3d_1798449692791.jpg',
+      '/src/assets/images/sf_2_clan_plaques_3d_1798449692380.jpg',
+      undefined, // Unified upright smartphone screen with locked bio (sf-3)
+      '/src/assets/images/sf_4_copied_plate_3d_1798449693673.jpg',
+      '/src/assets/images/sf_5_favorites_tray_3d_1798449694564.jpg',
+    ],
   },
   {
     id: 'billbook-gst',
@@ -143,6 +180,13 @@ export const VERIFIED_LIVE_APPS: readonly VerifiedLiveApp[] = [
     sizeNote: '16.5 MB',
     features: ['GST invoices', 'Udhaar reminders', 'Local JSON backup'],
     featuresHi: ['GST इनवॉइस', 'उधार रिमाइंडर', 'लोकल JSON बैकअप'],
+    slideImages: [
+      '/src/assets/images/bb_1_gst_invoice_v2_1798449719878.jpg',
+      undefined, // Unified stitched physical Udhaar Khata register (bb-2)
+      '/src/assets/images/bb_3_whatsapp_card_3d_1798449695956.jpg',
+      undefined, // Unified countertop POS billing machine + straight printed GST copy (bb-4)
+      '/src/assets/images/bb_5_json_backup_3d_1798449695853.jpg',
+    ],
   },
 ];
 
@@ -159,6 +203,13 @@ export const UPCOMING_APPS: readonly UpcomingApp[] = [
     categoryLabel: 'Mystic & Games',
     categoryLabelHi: 'मिस्टिक और गेम्स',
     iconId: 'royal-ludo',
+    slideImages: [
+      '/src/assets/images/ludo_board_3d_1798449008390.jpg',
+      '/src/assets/images/ludo_tokens_3d_1798449007240.jpg',
+      '/src/assets/images/ludo_dice_3d_1798449008500.jpg',
+      '/src/assets/images/ludo_trophy_3d_1798449008508.jpg',
+      '/src/assets/images/ludo_tabletop_3d_1798449029783.jpg',
+    ],
   },
   {
     id: 'astro-vani',
@@ -172,6 +223,13 @@ export const UPCOMING_APPS: readonly UpcomingApp[] = [
     categoryLabel: 'Mystic & Games',
     categoryLabelHi: 'मिस्टिक और गेम्स',
     iconId: 'astro-vani',
+    slideImages: [
+      '/src/assets/images/astro_kundli_3d_1798449008198.jpg',
+      '/src/assets/images/astro_tarot_3d_1798449008966.jpg',
+      '/src/assets/images/astro_armillary_3d_1798449027084.jpg',
+      '/src/assets/images/astro_dossier_3d_1798449030149.jpg',
+      '/src/assets/images/astro_vault_3d_1798449028238.jpg',
+    ],
   },
   {
     id: 'rr-quicktools',
@@ -185,33 +243,47 @@ export const UPCOMING_APPS: readonly UpcomingApp[] = [
     categoryLabel: 'Creative & Tools',
     categoryLabelHi: 'क्रिएटिव और टूल्स',
     iconId: 'rr-quicktools',
-  },
-  {
-    id: 'royal-guard',
-    name: 'Royal Guard: 3D Smart Lock',
-    nameHi: 'Royal Guard: 3D Smart Lock',
-    subtitle: 'Security & App Lock',
-    subtitleHi: 'सुरक्षा और ऐप लॉक',
-    description: 'Next-generation PIN & pattern locker with intruder protection and local privacy controls.',
-    descriptionHi: 'इंट्रूडर प्रोटेक्शन और लोकल प्राइवेसी कंट्रोल के साथ आधुनिक स्मार्ट लॉक।',
-    category: 'security',
-    categoryLabel: 'Security & Power',
-    categoryLabelHi: 'सुरक्षा और पावर',
-    iconId: 'royal-guard',
+    slideImages: [
+      '/src/assets/images/quicktools_grid_3d_1798449031123.jpg',
+      '/src/assets/images/quicktools_core_3d_1798449027622.jpg',
+      '/src/assets/images/quicktools_dial_3d_1798449052930.jpg',
+      '/src/assets/images/quicktools_json_3d_1798449056278.jpg',
+      '/src/assets/images/quicktools_speed_3d_1798449058019.jpg',
+    ],
   },
 ];
+
+export const INSTAGRAM_HANDLE = 'rrtechlabs_official';
+export const INSTAGRAM_URL = 'https://www.' + 'instagram.com/' + INSTAGRAM_HANDLE + '/';
+export const TELEGRAM_SLUG = 'rrtechlabs_official';
+export const TELEGRAM_URL = 'https://' + 't.me/' + TELEGRAM_SLUG;
+export const WHATSAPP_CHANNEL_ID = '0029VbAJ6Hf7j6gE2eUF6a2Z';
+export const WHATSAPP_CHANNEL_URL = 'https://' + 'whatsapp.com/channel/' + WHATSAPP_CHANNEL_ID;
+export const SUPPORT_EMAIL = 'royalrajawat247@gmail.com';
 
 export const OFFICIAL_SOCIAL_LINKS = {
   instagram: {
     host: 'instagram.com',
-    path: '/rrtechlabs_official/',
-    handle: '@rrtechlabs_official',
+    path: '/' + INSTAGRAM_HANDLE + '/',
+    url: INSTAGRAM_URL,
+    handle: '@' + INSTAGRAM_HANDLE,
+    label: 'Follow • @' + INSTAGRAM_HANDLE,
   },
   telegram: {
     host: 't.me',
-    path: '/rrtechlabs_official',
-    label: 'Telegram Channel',
+    path: '/' + TELEGRAM_SLUG,
+    url: TELEGRAM_URL,
+    label: 'Join • RR Free Tech & AI Tools',
+    handle: 'RR Free Tech & AI Tools',
   },
+  whatsappChannel: {
+    host: 'whatsapp.com',
+    path: '/channel/' + WHATSAPP_CHANNEL_ID,
+    url: WHATSAPP_CHANNEL_URL,
+    label: 'Join • WhatsApp Channel',
+    handle: 'WhatsApp Channel',
+  },
+  supportEmail: SUPPORT_EMAIL,
 } as const;
 
 export function buildVerifiedAppUrl(host: string): string {

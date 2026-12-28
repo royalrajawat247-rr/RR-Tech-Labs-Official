@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import gsap from 'gsap';
-import { Globe, Zap, X, Send, ExternalLink, ShieldCheck, Share2, Sparkles, Box, ArrowRight } from 'lucide-react';
+import { Globe, Zap, X, ExternalLink, ShieldCheck, Share2, Sparkles, Box, ArrowRight } from 'lucide-react';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { PageRoute } from '../utils/router';
 import { VISUAL_THEMES, type VisualThemeId } from '../utils/theme';
@@ -11,6 +11,8 @@ import {
   VERIFIED_LIVE_APPS,
 } from '../data/verifiedApps';
 import { AppIcon3D } from './AppIcons';
+import { InstagramBrandIcon, TelegramBrandIcon, WhatsAppBrandIcon } from './SocialBrandIcons';
+import { CopyInstagramButton } from './CopyInstagramButton';
 
 interface NavbarProps {
   onNavigate: (route: PageRoute) => void;
@@ -20,6 +22,7 @@ interface NavbarProps {
   onCycleTheme: () => void;
   copy: SiteDictionary;
   onOpenSecretModal?: () => void;
+  onOpenShareModal?: () => void;
 }
 
 export function RRLogoMarkWithPulse() {
@@ -133,6 +136,7 @@ export function Navbar({
   onCycleTheme,
   copy,
   onOpenSecretModal,
+  onOpenShareModal,
 }: NavbarProps) {
   const themeMeta = VISUAL_THEMES[visualTheme];
   const themeLabel = lang === 'hi' ? themeMeta.labelHi : themeMeta.labelEn;
@@ -297,24 +301,54 @@ export function Navbar({
                   <div className="text-[11px] font-bold text-purple-300 mb-1.5 uppercase tracking-wider">
                     2) Official Social Channels
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={OFFICIAL_SOCIAL_LINKS.instagram.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Instagram — @rrtechlabs_official"
+                        className="flex-1 flex items-center justify-between gap-2 p-2 pl-2.5 pr-2 rounded-full border border-pink-400/35 bg-white/[0.03] hover:border-pink-400 transition-colors text-xs font-medium text-pink-100 max-w-full [overflow-wrap:anywhere]"
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <InstagramBrandIcon size={18} />
+                          <span>Follow • @rrtechlabs_official</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[10px] font-bold text-pink-200 shrink-0">
+                          Follow
+                        </span>
+                      </a>
+                      <CopyInstagramButton compact />
+                    </div>
                     <a
-                      href={`https://${OFFICIAL_SOCIAL_LINKS.instagram.host}${OFFICIAL_SOCIAL_LINKS.instagram.path}`}
+                      href={OFFICIAL_SOCIAL_LINKS.telegram.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-white/[0.03] hover:border-purple-500 transition-colors text-xs font-medium text-gray-200"
+                      title="RR Free Tech & AI Tools — Telegram"
+                      className="flex items-center justify-between gap-2 p-2 pl-2.5 pr-2 rounded-full border border-sky-400/35 bg-white/[0.03] hover:border-sky-400 transition-colors text-xs font-medium text-sky-100 max-w-full [overflow-wrap:anywhere]"
                     >
-                      <span className="w-6 h-6 rounded-lg bg-pink-600/20 text-pink-400 flex items-center justify-center font-bold text-[10px]">IG</span>
-                      <span>Follow</span>
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <TelegramBrandIcon size={18} />
+                        <span>Join • RR Free Tech &amp; AI Tools</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0">
+                        Join
+                      </span>
                     </a>
                     <a
-                      href={`https://${OFFICIAL_SOCIAL_LINKS.telegram.host}${OFFICIAL_SOCIAL_LINKS.telegram.path}`}
+                      href={OFFICIAL_SOCIAL_LINKS.whatsappChannel.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-2 rounded-xl border border-white/10 bg-white/[0.03] hover:border-sky-500 transition-colors text-xs font-medium text-gray-200"
+                      title="WhatsApp Channel"
+                      className="flex items-center justify-between gap-2 p-2 pl-2.5 pr-2 rounded-full border border-emerald-400/35 bg-emerald-500/10 hover:border-emerald-400 transition-colors text-xs font-semibold text-emerald-100 max-w-full [overflow-wrap:anywhere]"
                     >
-                      <Send className="w-3.5 h-3.5 text-sky-400" />
-                      <span>Join</span>
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <WhatsAppBrandIcon size={18} />
+                        <span>Join • WhatsApp Channel</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-200 shrink-0">
+                        Join
+                      </span>
                     </a>
                   </div>
                 </div>
@@ -361,8 +395,21 @@ export function Navbar({
           )}
         </div>
 
-        {/* Top-Right: Synced "EN / हिंदी" Pill + Compact Glossy Spherical 3D Orb (28px x 28px) */}
+        {/* Top-Right: Share QR + Synced "EN / हिंदी" Pill + Compact Glossy Spherical 3D Orb (28px x 28px) */}
         <div className="flex items-center gap-2 shrink-0">
+          {onOpenShareModal && (
+            <button
+              type="button"
+              data-testid="open-share-modal-btn"
+              onClick={onOpenShareModal}
+              aria-label="Share RR Tech Labs"
+              title="Share & QR Code"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-white/20 bg-white/5 text-sky-300 hover:border-purple-400 hover:text-white transition-colors shrink-0 cursor-pointer active:scale-95"
+            >
+              <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+
           <button
             type="button"
             data-testid="lang-toggle-btn"

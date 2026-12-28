@@ -53,17 +53,12 @@ export const VISUAL_THEMES: Record<VisualThemeId, VisualThemeMeta> = {
 };
 
 export function parseVisualTheme(raw: string | null | undefined): VisualThemeId {
-  if (raw === 'amoled' || raw === 'cosmic') {
-    return 'amoled';
-  }
   if (raw === 'royal-gold' || raw === 'leaves') {
     return 'royal-gold';
   }
-  return 'light';
+  return 'amoled';
 }
 
 export function getNextVisualTheme(current: VisualThemeId): VisualThemeId {
-  const idx = THEME_ORDER.indexOf(current);
-  if (idx === -1) return 'light';
-  return THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+  return current === 'amoled' ? 'royal-gold' : 'amoled';
 }

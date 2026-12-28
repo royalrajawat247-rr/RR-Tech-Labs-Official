@@ -98,7 +98,10 @@ export function AIChatAssistantWidget() {
   };
 
   return (
-    <div className="fixed bottom-20 right-4 z-50">
+    <div
+      className="fixed bottom-[84px] right-3 z-50 origin-bottom-right"
+      style={{ transform: 'scale(0.86)' }}
+    >
       {!isOpen && (
         <button
           type="button"

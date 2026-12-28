@@ -6,12 +6,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import '@google/model-viewer';
 import {
+  Activity,
   ChevronDown,
   ChevronUp,
+  Cpu,
   Grid3X3,
   Minus,
   Plus,
-  Rotate3d,
   RotateCcw,
   ScanEye,
   Share2,
@@ -31,12 +32,46 @@ import {
   type StudioModelId,
 } from '../three/models';
 import {
+  addOrbitTrailSample,
+  applyStudioMaterialFinish,
+  clearOrbitTrail,
+  computeObjectGeometryStats,
+  createBrandEmbossPlaque,
+  createLogoStickerMedallion,
+  createOrbitTrailController,
+  createScatterCloud,
+  prepareExplodeTargets,
+  setObjectWireframe,
+  stepExplodeDisplacement,
+  stepScatterCloud,
+  updateBrandEmbossPlaque,
+  type GeometryTelemetry,
+  type OrbitTrailController,
+  type ScatterCloudController,
+} from '../three/studioEnhancements';
+import {
   afterDraw,
   createBloomComposer,
   createStudioRenderer,
   detectSoftwareGl,
   type StudioBloomComposer,
 } from '../three/webglSupport';
+import {
+  buildStudioEmbedSnippet,
+  CAMERA_ANGLE_PRESETS,
+  computeKeyLightPosition,
+  kelvinToStudioColors,
+  MATERIAL_FINISHES,
+  parseSavedLook,
+  pickSupportedVideoMimeType,
+  serializeSavedLook,
+  STUDIO_SAVED_LOOK_KEY,
+  type CameraAnglePresetId,
+  type MaterialFinishId,
+  type SavedStudioLook,
+  type StudioDrawerTabId,
+  type StudioProjectTransfer,
+} from '../utils/studioFeatures';
 import {
   clampRotationSpeed,
   clampZoomScale,
@@ -54,6 +89,7 @@ import {
   REST_TILT_PARALLAX,
   type TiltParallaxState,
 } from '../utils/tiltParallax';
+import { StudioFeatureDrawer } from './StudioFeatureDrawer';
 
 const STUDIO_MIN_DISTANCE = 2.0;
 const STUDIO_MAX_DISTANCE = 11.0;
@@ -65,6 +101,7 @@ interface ModelStudioViewProps {
   visualTheme: VisualThemeId;
   lang: LanguageCode;
   copy: SiteDictionary;
+  onUseStudioLook?: (transfer: StudioProjectTransfer) => void;
 }
 
 type StudioEngine = 'gallery' | 'threejs' | 'model-viewer';
@@ -74,7 +111,12 @@ type ModelViewerDomElement = HTMLElement & {
   activateAR?: () => Promise<void> | void;
 };
 
-export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProps) {
+export function ModelStudioView({
+  visualTheme,
+  lang,
+  copy,
+  onUseStudioLook,
+}: ModelStudioViewProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modelViewerRef = useRef<ModelViewerDomElement | null>(null);
@@ -92,7 +134,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
   const [hudGrid, setHudGrid] = useState<boolean>(false);
   const [tiltState, setTiltState] = useState<TiltParallaxState>(REST_TILT_PARALLAX);
 
-  // WebGL & AR fallback states for uploaded GLB / WebXR AR
+  // Existing Core Studio states
   const [lightingId, setLightingId] = useState<LightingPresetId>('daylight');
   const [rotationSpeed, setRotationSpeed] = useState<number>(0.65);
   const [wireframe, setWireframe] = useState<boolean>(false);
@@ -107,15 +149,96 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
   const exportTimerRef = useRef<number | null>(null);
   const exportResetRef = useRef<number | null>(null);
 
+  // Telemetry Overlay states (#7 FPS + #16 Vertices/Triangles)
+  const [liveFps, setLiveFps] = useState<number>(60);
+  const [geoStats, setGeoStats] = useState<GeometryTelemetry>({ vertices: 0, triangles: 0 });
+
+  // 4-Tab Studio Drawer states
+  const [drawerTab, setDrawerTab] = useState<StudioDrawerTabId>('brand');
+  const [brandName, setBrandName] = useState<string>('');
+  const [logoStickerName, setLogoStickerName] = useState<string | null>(null);
+  const [savedLook, setSavedLook] = useState<SavedStudioLook | null>(() => {
+    try {
+      return parseSavedLook(localStorage.getItem(STUDIO_SAVED_LOOK_KEY));
+    } catch {
+      return null;
+    }
+  });
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+
+  // Look tab
+  const [finishId, setFinishId] = useState<MaterialFinishId>('original');
+  const [colorTempK, setColorTempK] = useState<number>(5600);
+  const [keyLightDeg, setKeyLightDeg] = useState<number>(45);
+  const [gyroEnabled, setGyroEnabled] = useState<boolean>(false);
+  const [gyroStatus, setGyroStatus] = useState<string | null>(null);
+  const [explodedPct, setExplodedPct] = useState<number>(0);
+
+  // Stage tab
+  const [cameraPreset, setCameraPreset] = useState<CameraAnglePresetId>('hero-45');
+  const [voicePulse, setVoicePulse] = useState<boolean>(false);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [splitCompare, setSplitCompare] = useState<boolean>(false);
+  const [splitRatio, setSplitRatio] = useState<number>(50);
+  const [dispersed, setDispersed] = useState<boolean>(false);
+  const [orbitTrailMode, setOrbitTrailMode] = useState<boolean>(false);
+  const [orbitTrailCount, setOrbitTrailCount] = useState<number>(0);
+  const [compareModels, setCompareModels] = useState<boolean>(false);
+  const [compareModelId, setCompareModelId] = useState<StudioModelId>('quantum-dna');
+
+  // Export tab
+  const [isRecordingVideo, setIsRecordingVideo] = useState<boolean>(false);
+  const [videoProgress, setVideoProgress] = useState<number>(0);
+  const [videoStatus, setVideoStatus] = useState<string | null>(null);
+  const [embedCopied, setEmbedCopied] = useState<boolean>(false);
+
+  // Live animation refs
   const speedRef = useRef(rotationSpeed);
   speedRef.current = rotationSpeed;
   const wireframeRef = useRef(wireframe);
   wireframeRef.current = wireframe;
+  const finishRef = useRef(finishId);
+  finishRef.current = finishId;
   const themeRef = useRef(visualTheme);
   themeRef.current = visualTheme;
   const engineRef = useRef<StudioEngine>(engine);
   engineRef.current = engine;
+  const explodedPctRef = useRef(explodedPct);
+  explodedPctRef.current = explodedPct;
+  const dispersedRef = useRef(dispersed);
+  dispersedRef.current = dispersed;
+  const splitCompareRef = useRef(splitCompare);
+  splitCompareRef.current = splitCompare;
+  const splitRatioRef = useRef(splitRatio);
+  splitRatioRef.current = splitRatio;
+  const compareModelsRef = useRef(compareModels);
+  compareModelsRef.current = compareModels;
+  const orbitTrailModeRef = useRef(orbitTrailMode);
+  orbitTrailModeRef.current = orbitTrailMode;
+  const autoOrbitRef = useRef<boolean>(false);
+
   const resumeLoopRef = useRef<(() => void) | null>(null);
+  const gyroOffsetRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
+  const cameraGoalRef = useRef<{
+    pos: THREE.Vector3;
+    target: THREE.Vector3;
+    active: boolean;
+  }>({
+    pos: new THREE.Vector3(0, 0.9, 5.25),
+    target: new THREE.Vector3(0, 0.1, 0),
+    active: false,
+  });
+
+  // Web Audio Voice Pulse refs
+  const audioRefs = useRef<{
+    ctx: AudioContext;
+    analyser: AnalyserNode;
+    data: Uint8Array<ArrayBuffer>;
+    stream: MediaStream;
+  } | null>(null);
+
+  const videoStopTimerRef = useRef<number | null>(null);
+  const videoProgressTimerRef = useRef<number | null>(null);
 
   const sceneRefs = useRef<{
     scene: THREE.Scene;
@@ -124,50 +247,98 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     controls: OrbitControls;
     bloom: StudioBloomComposer | null;
     activeRoot: THREE.Object3D | null;
+    secondaryRoot: THREE.Object3D | null;
+    brandPlaque: THREE.Group;
+    logoMedallion: THREE.Group | null;
+    scatterCloud: ScatterCloudController | null;
+    orbitTrail: OrbitTrailController;
     hemi: THREE.HemisphereLight;
     key: THREE.DirectionalLight;
     rim: THREE.DirectionalLight;
     isSoftwareGl: boolean;
+    renderCurrentFrame: () => void;
   } | null>(null);
 
-  // Sync Three.js lighting preset & stage background when in WebGL mode
+  const getStageHex = (themeId: VisualThemeId) =>
+    themeId === 'amoled' ? '#000000' : VISUAL_THEMES[themeId].stageBgHex;
+
+  // Sync lighting, color temperature, key light angle & pure AMOLED #000000 backdrop
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs) return;
     const preset = LIGHTING_PRESETS[lightingId];
-    const themeMeta = VISUAL_THEMES[visualTheme];
-    refs.key.color.set(preset.keyColor);
+    const kelvin = kelvinToStudioColors(colorTempK);
+    const keyPos = computeKeyLightPosition(keyLightDeg + gyroOffsetRef.current.yaw);
+
+    if (colorTempK === 5600) {
+      refs.key.color.set(preset.keyColor);
+      refs.rim.color.set(
+        visualTheme === 'royal-gold' && lightingId === 'daylight'
+          ? VISUAL_THEMES[visualTheme].rimHex
+          : preset.rimColor
+      );
+    } else {
+      refs.key.color.set(kelvin.keyHex);
+      refs.rim.color.set(kelvin.rimHex);
+    }
+
+    refs.key.position.set(keyPos.x, keyPos.y + gyroOffsetRef.current.pitch * 0.08, keyPos.z);
     refs.key.intensity = preset.keyIntensity;
     refs.hemi.color.set(preset.hemiSky);
     refs.hemi.groundColor.set(preset.hemiGround);
     refs.hemi.intensity = preset.hemiIntensity;
-    refs.rim.color.set(
-      visualTheme === 'royal-gold' && lightingId === 'daylight'
-        ? themeMeta.rimHex
-        : preset.rimColor
-    );
     refs.rim.intensity = preset.rimIntensity;
     refs.renderer.toneMappingExposure = preset.exposure;
-    refs.scene.background = new THREE.Color(themeMeta.stageBgHex);
-  }, [lightingId, visualTheme]);
+    refs.scene.background = new THREE.Color(getStageHex(visualTheme));
+  }, [lightingId, visualTheme, colorTempK, keyLightDeg]);
 
-  // Sync wireframe flag for custom WebGL inspection
+  // Sync wireframe & PBR material finish across active model
   useEffect(() => {
-    const root = sceneRefs.current?.activeRoot;
-    if (!root) return;
-    root.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        mats.forEach((m) => {
-          if (m && 'wireframe' in m) {
-            (m as THREE.MeshStandardMaterial).wireframe = wireframe;
-          }
-        });
-      }
-    });
-  }, [wireframe, selectedModel, uploadedFileName]);
+    const refs = sceneRefs.current;
+    if (!refs?.activeRoot) return;
+    applyStudioMaterialFinish(refs.activeRoot, finishId, wireframe);
+    refs.renderCurrentFrame();
+  }, [finishId, wireframe, selectedModel, uploadedFileName]);
 
-  // Initialize Three.js WebGL backend (for custom .GLB inspection & WebXR GLB export)
+  // Sync Brand Name 3D Emboss Plaque
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    updateBrandEmbossPlaque(refs.brandPlaque, brandName);
+    refs.renderCurrentFrame();
+  }, [brandName]);
+
+  // Sync Orbit Trail drawing mode vs OrbitControls drag
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    refs.controls.enabled = !orbitTrailMode;
+  }, [orbitTrailMode]);
+
+  // Sync secondary comparison model when Compare 2 Models is enabled
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+
+    if (refs.secondaryRoot) {
+      refs.scene.remove(refs.secondaryRoot);
+      disposeObject3D(refs.secondaryRoot);
+      refs.secondaryRoot = null;
+    }
+
+    if (compareModels) {
+      const second = buildStudioModel(compareModelId, refs.isSoftwareGl);
+      second.position.y = 0.35;
+      second.visible = false;
+      applyStudioMaterialFinish(second, finishRef.current, wireframeRef.current);
+      refs.scene.add(second);
+      refs.secondaryRoot = second;
+    }
+
+    refs.renderCurrentFrame();
+  }, [compareModels, compareModelId]);
+
+  // Initialize Three.js WebGL stage
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -198,7 +369,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(VISUAL_THEMES[themeRef.current].stageBgHex);
+    scene.background = new THREE.Color(getStageHex(themeRef.current));
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -225,12 +396,24 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     const stageGrid = new THREE.GridHelper(12, 24, 0x94a3b8, 0xcbd5e1);
     stageGrid.position.y = -1.45;
     (stageGrid.material as THREE.Material).transparent = true;
-    (stageGrid.material as THREE.Material).opacity = 0.25;
+    (stageGrid.material as THREE.Material).opacity = 0.22;
     scene.add(stageGrid);
 
     const initialModel = buildStudioModel(selectedModel, isSoftwareGl);
     initialModel.position.y = 0.35;
+    prepareExplodeTargets(initialModel);
     scene.add(initialModel);
+
+    const scatterCloud = createScatterCloud(initialModel);
+    initialModel.add(scatterCloud.points);
+
+    const brandPlaque = createBrandEmbossPlaque('');
+    scene.add(brandPlaque);
+
+    const orbitTrail = createOrbitTrailController();
+    scene.add(orbitTrail.line);
+
+    setGeoStats(computeObjectGeometryStats(initialModel));
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.1, 0);
@@ -239,11 +422,15 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     controls.minDistance = STUDIO_MIN_DISTANCE;
     controls.maxDistance = STUDIO_MAX_DISTANCE;
 
+    const onControlsStart = () => {
+      cameraGoalRef.current.active = false;
+    };
     const onControlsChange = () => {
       const dist = camera.position.distanceTo(controls.target);
       const next = computeZoomMultiplier(dist, STUDIO_DEFAULT_DIST);
       setWebglZoomDisplay((prev) => (prev === next ? prev : next));
     };
+    controls.addEventListener('start', onControlsStart);
     controls.addEventListener('change', onControlsChange);
 
     const bloom = createBloomComposer(
@@ -253,9 +440,76 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       width,
       height,
       isSoftwareGl,
-      0.25
+      0.24
     );
     renderer.toneMappingExposure = preset.exposure;
+
+    const renderCurrentFrame = () => {
+      const refs = sceneRefs.current;
+      const w = container.clientWidth || width;
+      const h = container.clientHeight || height;
+
+      if (compareModelsRef.current && refs?.secondaryRoot && refs?.activeRoot) {
+        const halfW = Math.max(1, Math.floor(w / 2));
+        renderer.setScissorTest(true);
+
+        // Left half: Primary active model
+        camera.aspect = halfW / h;
+        camera.updateProjectionMatrix();
+        refs.activeRoot.visible = true;
+        refs.secondaryRoot.visible = false;
+        renderer.setViewport(0, 0, halfW, h);
+        renderer.setScissor(0, 0, halfW, h);
+        renderer.render(scene, camera);
+
+        // Right half: Secondary comparison model
+        const rightW = Math.max(1, w - halfW);
+        camera.aspect = rightW / h;
+        camera.updateProjectionMatrix();
+        refs.activeRoot.visible = false;
+        refs.secondaryRoot.visible = true;
+        const prevPlaqueVisible = refs.brandPlaque.visible;
+        refs.brandPlaque.visible = false;
+        renderer.setViewport(halfW, 0, rightW, h);
+        renderer.setScissor(halfW, 0, rightW, h);
+        renderer.render(scene, camera);
+
+        refs.brandPlaque.visible = prevPlaqueVisible;
+        refs.activeRoot.visible = true;
+        refs.secondaryRoot.visible = false;
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        return;
+      }
+
+      if (splitCompareRef.current && refs?.activeRoot) {
+        const splitX = Math.max(1, Math.min(w - 1, Math.round(w * (splitRatioRef.current / 100))));
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, 0, w, h);
+
+        // Left side: Wireframe pass
+        setObjectWireframe(refs.activeRoot, true);
+        renderer.setScissor(0, 0, splitX, h);
+        renderer.render(scene, camera);
+
+        // Right side: Shaded 3D pass
+        setObjectWireframe(refs.activeRoot, false);
+        renderer.setScissor(splitX, 0, w - splitX, h);
+        renderer.render(scene, camera);
+
+        renderer.setScissorTest(false);
+        setObjectWireframe(refs.activeRoot, wireframeRef.current);
+        return;
+      }
+
+      if (bloom) {
+        bloom.composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
+    };
 
     sceneRefs.current = {
       scene,
@@ -264,10 +518,16 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       controls,
       bloom,
       activeRoot: initialModel,
+      secondaryRoot: null,
+      brandPlaque,
+      logoMedallion: null,
+      scatterCloud,
+      orbitTrail,
       hemi,
       key,
       rim,
       isSoftwareGl,
+      renderCurrentFrame,
     };
 
     if (!isSoftwareGl) {
@@ -276,24 +536,40 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
 
     const timerState = { id: 0, cancelled: false };
     let rafId = 0;
+    let fpsRafId = 0;
     let inView = true;
     let loopActive = false;
     const startTime = performance.now();
     let lastTime = startTime;
+    let fpsFrames = 0;
+    let fpsWindowStart = startTime;
+
+    const measureFpsTick = () => {
+      if (timerState.cancelled) return;
+      if (!document.hidden && inView && engineRef.current === 'threejs') {
+        fpsFrames++;
+        const now = performance.now();
+        const elapsedMs = now - fpsWindowStart;
+        if (elapsedMs >= 500) {
+          const measured = Math.min(120, Math.max(12, Math.round((fpsFrames * 1000) / elapsedMs)));
+          setLiveFps(measured);
+          fpsFrames = 0;
+          fpsWindowStart = now;
+        }
+      }
+      fpsRafId = requestAnimationFrame(measureFpsTick);
+    };
+    fpsRafId = requestAnimationFrame(measureFpsTick);
+
+    const prefersReducedMotion = () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     const shouldRun = () =>
       !timerState.cancelled &&
       inView &&
       !document.hidden &&
       engineRef.current === 'threejs';
-
-    const renderFrame = () => {
-      if (bloom) {
-        bloom.composer.render();
-      } else {
-        renderer.render(scene, camera);
-      }
-    };
 
     const loop = () => {
       if (!shouldRun()) {
@@ -304,13 +580,55 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       const elapsed = (now - startTime) / 1000;
       lastTime = now;
-      const currentRoot = sceneRefs.current?.activeRoot;
-      if (currentRoot) {
-        if (speedRef.current > 0) {
-          currentRoot.rotation.y += dt * speedRef.current * 0.72;
+
+      const reduced = prefersReducedMotion();
+      const refs = sceneRefs.current;
+      const currentRoot = refs?.activeRoot;
+
+      // Damped Camera Angle Preset glide
+      if (cameraGoalRef.current.active) {
+        const lerpAlpha = Math.min(1, dt * 6.5);
+        camera.position.lerp(cameraGoalRef.current.pos, lerpAlpha);
+        controls.target.lerp(cameraGoalRef.current.target, lerpAlpha);
+        if (
+          camera.position.distanceTo(cameraGoalRef.current.pos) < 0.025 &&
+          controls.target.distanceTo(cameraGoalRef.current.target) < 0.025
+        ) {
+          camera.position.copy(cameraGoalRef.current.pos);
+          controls.target.copy(cameraGoalRef.current.target);
+          cameraGoalRef.current.active = false;
         }
+      }
+
+      // Voice Pulse energy modulation
+      let voiceBoost = 0;
+      if (audioRefs.current) {
+        audioRefs.current.analyser.getByteFrequencyData(audioRefs.current.data);
+        let sum = 0;
+        const len = audioRefs.current.data.length;
+        for (let i = 0; i < len; i++) sum += audioRefs.current.data[i];
+        voiceBoost = Math.min(1, (sum / Math.max(1, len * 110)));
+      }
+
+      if (currentRoot) {
+        const effectiveSpeed = reduced ? 0 : speedRef.current + (autoOrbitRef.current ? 0.5 : 0);
+        if (effectiveSpeed > 0) {
+          currentRoot.rotation.y += dt * effectiveSpeed * 0.72;
+        }
+        if (refs?.secondaryRoot && effectiveSpeed > 0) {
+          refs.secondaryRoot.rotation.y += dt * effectiveSpeed * 0.72;
+        }
+
+        const scalePulse = 1 + voiceBoost * 0.24;
+        currentRoot.scale.setScalar(
+          THREE.MathUtils.damp(currentRoot.scale.x, scalePulse, 10, Math.max(dt, 0.01))
+        );
+        if (voiceBoost > 0.02 && refs) {
+          refs.rim.intensity = LIGHTING_PRESETS[lightingId].rimIntensity + voiceBoost * 2.4;
+        }
+
         const animateFn = currentRoot.userData?.animate as StudioAnimateFn | undefined;
-        if (animateFn) {
+        if (animateFn && !reduced) {
           animateFn(elapsed, dt, speedRef.current);
         }
         const shaders = currentRoot.userData?.shaders as THREE.ShaderMaterial[] | undefined;
@@ -321,9 +639,18 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
             }
           }
         }
+
+        stepExplodeDisplacement(currentRoot, explodedPctRef.current, dt);
+        stepScatterCloud(refs?.scatterCloud ?? null, currentRoot, dispersedRef.current, dt);
       }
+
+      if (refs?.logoMedallion && !reduced) {
+        refs.logoMedallion.rotation.y += dt * 1.1;
+      }
+
       controls.update();
-      renderFrame();
+      renderCurrentFrame();
+
       if (isSoftwareGl) {
         afterDraw(renderer, loop, timerState);
       } else {
@@ -335,6 +662,8 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       if (!shouldRun() || loopActive) return;
       loopActive = true;
       lastTime = performance.now();
+      fpsFrames = 0;
+      fpsWindowStart = lastTime;
       loop();
     };
     resumeLoopRef.current = ensureRunning;
@@ -370,7 +699,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       bloom?.composer.setSize(w, h);
-      renderFrame();
+      renderCurrentFrame();
     });
     resizeObserver.observe(container);
 
@@ -378,17 +707,28 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       timerState.cancelled = true;
       resumeLoopRef.current = null;
       cancelAnimationFrame(rafId);
+      cancelAnimationFrame(fpsRafId);
       clearTimeout(timerState.id);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       intersectionObserver?.disconnect();
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      controls.removeEventListener('start', onControlsStart);
       controls.removeEventListener('change', onControlsChange);
       controls.dispose();
       if (sceneRefs.current?.activeRoot) {
         disposeObject3D(sceneRefs.current.activeRoot);
       }
+      if (sceneRefs.current?.secondaryRoot) {
+        disposeObject3D(sceneRefs.current.secondaryRoot);
+      }
+      disposeObject3D(brandPlaque);
+      if (sceneRefs.current?.logoMedallion) {
+        disposeObject3D(sceneRefs.current.logoMedallion);
+      }
+      orbitTrail.line.geometry.dispose();
+      (orbitTrail.line.material as THREE.Material).dispose();
       stageGrid.geometry.dispose();
       (stageGrid.material as THREE.Material).dispose();
       bloom?.composer.dispose();
@@ -404,12 +744,52 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     }
   }, [engine]);
 
-  const selectStudioModel = (modelId: StudioModelId) => {
+  // Gyroscope Shine DeviceOrientation listener
+  useEffect(() => {
+    if (!gyroEnabled) {
+      gyroOffsetRef.current = { yaw: 0, pitch: 0 };
+      return;
+    }
+
+    const onOrientation = (ev: DeviceOrientationEvent) => {
+      const gamma = typeof ev.gamma === 'number' ? ev.gamma : 0;
+      const beta = typeof ev.beta === 'number' ? ev.beta : 45;
+      const clampedYaw = Math.max(-45, Math.min(45, gamma)) * 1.4;
+      const clampedPitch = Math.max(-30, Math.min(30, beta - 45));
+      gyroOffsetRef.current = { yaw: clampedYaw, pitch: clampedPitch };
+      const refs = sceneRefs.current;
+      if (refs) {
+        const pos = computeKeyLightPosition(keyLightDeg + clampedYaw);
+        refs.key.position.set(pos.x, pos.y + clampedPitch * 0.08, pos.z);
+      }
+    };
+
+    window.addEventListener('deviceorientation', onOrientation);
+    return () => {
+      window.removeEventListener('deviceorientation', onOrientation);
+    };
+  }, [gyroEnabled, keyLightDeg]);
+
+  // Cleanup Web Audio & video timers on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRefs.current) {
+        audioRefs.current.stream.getTracks().forEach((t) => t.stop());
+        void audioRefs.current.ctx.close();
+        audioRefs.current = null;
+      }
+      if (videoStopTimerRef.current !== null) window.clearTimeout(videoStopTimerRef.current);
+      if (videoProgressTimerRef.current !== null) window.clearInterval(videoProgressTimerRef.current);
+    };
+  }, []);
+
+  const selectStudioModel = (modelId: StudioModelId, overrideFinish?: MaterialFinishId) => {
     setSelectedModel(modelId);
     setUploadedFileName(null);
     setLoadStatus({ state: 'idle' });
     setZoomScale(1.0);
     setTiltState(REST_TILT_PARALLAX);
+    setDispersed(false);
     const refs = sceneRefs.current;
     if (!refs) return;
 
@@ -419,27 +799,22 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     }
     const nextGroup = buildStudioModel(modelId, refs.isSoftwareGl);
     nextGroup.position.y = 0.35;
-    nextGroup.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        mats.forEach((m) => {
-          if (m && 'wireframe' in m) {
-            (m as THREE.MeshStandardMaterial).wireframe = wireframeRef.current;
-          }
-        });
-      }
-    });
+    prepareExplodeTargets(nextGroup);
+    applyStudioMaterialFinish(nextGroup, overrideFinish ?? finishRef.current, wireframeRef.current);
+
+    const nextCloud = createScatterCloud(nextGroup);
+    nextGroup.add(nextCloud.points);
+    refs.scatterCloud = nextCloud;
+
     refs.scene.add(nextGroup);
     refs.activeRoot = nextGroup;
+    setGeoStats(computeObjectGeometryStats(nextGroup));
+
     refs.camera.position.set(0, 0.9, 5.25);
     refs.controls.target.set(0, 0.1, 0);
     refs.controls.update();
     setWebglZoomDisplay(1.0);
-    if (refs.bloom) {
-      refs.bloom.composer.render();
-    } else {
-      refs.renderer.render(refs.scene, refs.camera);
-    }
+    refs.renderCurrentFrame();
   };
 
   useEffect(() => {
@@ -452,6 +827,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     const mat4 = new THREE.Matrix4();
     refs.activeRoot.updateMatrixWorld(true);
     refs.activeRoot.traverse((obj) => {
+      if (obj.userData?.isStudioOverlay) return;
       if (obj instanceof THREE.InstancedMesh) {
         for (let i = 0; i < obj.count; i++) {
           obj.getMatrixAt(i, mat4);
@@ -559,6 +935,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     const mat4 = new THREE.Matrix4();
     refs.activeRoot.updateMatrixWorld(true);
     refs.activeRoot.traverse((obj) => {
+      if (obj.userData?.isStudioOverlay) return;
       if (obj instanceof THREE.InstancedMesh) {
         for (let i = 0; i < obj.count; i++) {
           obj.getMatrixAt(i, mat4);
@@ -696,6 +1073,12 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           modelScene.position.set(norm.offset.x, norm.offset.y, norm.offset.z);
           wrapper.position.y = 0.35;
           wrapper.add(modelScene);
+          prepareExplodeTargets(wrapper);
+          applyStudioMaterialFinish(wrapper, finishRef.current, wireframeRef.current);
+
+          const nextCloud = createScatterCloud(wrapper);
+          wrapper.add(nextCloud.points);
+          refs.scatterCloud = nextCloud;
 
           if (refs.activeRoot) {
             refs.scene.remove(refs.activeRoot);
@@ -703,15 +1086,13 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           }
           refs.scene.add(wrapper);
           refs.activeRoot = wrapper;
+          setGeoStats(computeObjectGeometryStats(wrapper));
+
           refs.camera.position.set(0, 0.9, 5.25);
           refs.controls.target.set(0, 0.1, 0);
           refs.controls.update();
           setWebglZoomDisplay(1.0);
-          if (refs.bloom) {
-            refs.bloom.composer.render();
-          } else {
-            refs.renderer.render(refs.scene, refs.camera);
-          }
+          refs.renderCurrentFrame();
 
           setUploadedFileName(file.name);
           setEngine('threejs');
@@ -747,11 +1128,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     refs.controls.update();
     const dist = refs.camera.position.distanceTo(refs.controls.target);
     setWebglZoomDisplay(computeZoomMultiplier(dist, STUDIO_DEFAULT_DIST));
-    if (refs.bloom) {
-      refs.bloom.composer.render();
-    } else {
-      refs.renderer.render(refs.scene, refs.camera);
-    }
+    refs.renderCurrentFrame();
   };
 
   const resetView = () => {
@@ -760,6 +1137,9 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     setNeonFilter('studio-daylight');
     setHudGrid(false);
     setTiltState(REST_TILT_PARALLAX);
+    setCameraPreset('hero-45');
+    autoOrbitRef.current = false;
+    cameraGoalRef.current.active = false;
     const refs = sceneRefs.current;
     if (!refs) return;
     refs.camera.position.set(0, 0.9, 5.25);
@@ -768,11 +1148,325 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     if (refs.activeRoot) {
       refs.activeRoot.rotation.set(0, 0, 0);
     }
-    if (refs.bloom) {
-      refs.bloom.composer.render();
-    } else {
-      refs.renderer.render(refs.scene, refs.camera);
+    refs.renderCurrentFrame();
+  };
+
+  // #2 Custom Logo Sticker Upload
+  const handleUploadLogoSticker = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objUrl = URL.createObjectURL(file);
+    const loader = new THREE.TextureLoader();
+    loader.load(
+      objUrl,
+      (texture) => {
+        URL.revokeObjectURL(objUrl);
+        const refs = sceneRefs.current;
+        if (!refs) return;
+        if (refs.logoMedallion) {
+          refs.scene.remove(refs.logoMedallion);
+          disposeObject3D(refs.logoMedallion);
+          refs.logoMedallion = null;
+        }
+        const medallion = createLogoStickerMedallion(texture);
+        refs.scene.add(medallion);
+        refs.logoMedallion = medallion;
+        setLogoStickerName(file.name);
+        refs.renderCurrentFrame();
+      },
+      undefined,
+      () => {
+        URL.revokeObjectURL(objUrl);
+      }
+    );
+  };
+
+  const handleClearLogoSticker = () => {
+    const refs = sceneRefs.current;
+    if (refs?.logoMedallion) {
+      refs.scene.remove(refs.logoMedallion);
+      disposeObject3D(refs.logoMedallion);
+      refs.logoMedallion = null;
+      refs.renderCurrentFrame();
     }
+    setLogoStickerName(null);
+  };
+
+  // #20 Save & Load My 3D Look
+  const handleSaveLook = () => {
+    const nextLook: SavedStudioLook = {
+      modelId: selectedModel,
+      brandName,
+      finishId,
+      colorTempK,
+      keyLightDeg,
+      cameraPreset,
+      explodedPct,
+      savedAt: new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem(STUDIO_SAVED_LOOK_KEY, serializeSavedLook(nextLook));
+      setSavedLook(nextLook);
+      setSaveToast(
+        lang === 'hi' ? 'आपका कस्टम 3D लुक सेव हो गया!' : 'Custom 3D Look saved!'
+      );
+      window.setTimeout(() => setSaveToast(null), 2200);
+    } catch {
+      // Ignore storage failures cleanly
+    }
+  };
+
+  const handleLoadSavedLook = () => {
+    if (!savedLook) return;
+    setBrandName(savedLook.brandName);
+    setFinishId(savedLook.finishId);
+    setColorTempK(savedLook.colorTempK);
+    setKeyLightDeg(savedLook.keyLightDeg);
+    setExplodedPct(savedLook.explodedPct);
+    handleSelectCameraPreset(savedLook.cameraPreset);
+    selectStudioModel(savedLook.modelId, savedLook.finishId);
+    setSaveToast(lang === 'hi' ? 'सेव किया हुआ लुक लागू हो गया!' : 'Saved 3D Look loaded!');
+    window.setTimeout(() => setSaveToast(null), 2200);
+  };
+
+  // #4 Gyroscope Shine Toggle
+  const handleToggleGyro = async () => {
+    if (gyroEnabled) {
+      setGyroEnabled(false);
+      setGyroStatus(null);
+      return;
+    }
+    const devOrient = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<'granted' | 'denied'> };
+      }
+    ).DeviceOrientationEvent;
+    if (!devOrient) {
+      setGyroStatus(
+        lang === 'hi'
+          ? 'जायरो सेंसर उपलब्ध नहीं — ऊपर Key Light Dial घुमाएं।'
+          : 'Gyro sensor inactive here — rotate Key Light Dial above.'
+      );
+      return;
+    }
+    if (typeof devOrient.requestPermission === 'function') {
+      try {
+        const res = await devOrient.requestPermission();
+        if (res !== 'granted') {
+          setGyroStatus(
+            lang === 'hi' ? 'मोशन अनुमति अस्वीकृत।' : 'Motion permission denied.'
+          );
+          return;
+        }
+      } catch {
+        setGyroStatus(lang === 'hi' ? 'सेंसर उपलब्ध नहीं।' : 'Motion permission unavailable.');
+        return;
+      }
+    }
+    setGyroEnabled(true);
+    setGyroStatus(
+      lang === 'hi' ? 'डिवाइस झुकाकर 3D शाइन देखें।' : 'Tilt device to shift live reflections.'
+    );
+  };
+
+  // #6 Camera Angle Presets
+  const handleSelectCameraPreset = (presetId: CameraAnglePresetId) => {
+    setCameraPreset(presetId);
+    const preset = CAMERA_ANGLE_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    autoOrbitRef.current = preset.autoRotate;
+    cameraGoalRef.current = {
+      pos: new THREE.Vector3(...preset.pos),
+      target: new THREE.Vector3(...preset.target),
+      active: true,
+    };
+  };
+
+  // #11 Voice Pulse Mode
+  const handleToggleVoicePulse = async () => {
+    if (voicePulse) {
+      if (audioRefs.current) {
+        audioRefs.current.stream.getTracks().forEach((t) => t.stop());
+        void audioRefs.current.ctx.close();
+        audioRefs.current = null;
+      }
+      setVoicePulse(false);
+      setVoiceStatus(null);
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setVoiceStatus(
+        lang === 'hi' ? 'इस ब्राउज़र में माइक सपोर्ट नहीं है।' : 'Microphone unavailable in this browser.'
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const data = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      audioRefs.current = { ctx, analyser, data, stream };
+      setVoicePulse(true);
+      setVoiceStatus(lang === 'hi' ? 'बोलें — मॉडल लाइव पल्स करेगा।' : 'Speak — model reacts live.');
+    } catch {
+      setVoiceStatus(
+        lang === 'hi' ? 'माइक अनुमति नहीं मिली।' : 'Microphone permission denied or blocked.'
+      );
+      setVoicePulse(false);
+    }
+  };
+
+  // #18 Draw Orbit Trail pointer handlers on canvas
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!orbitTrailModeRef.current || engineRef.current !== 'threejs') return;
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    addOrbitTrailSample(refs.orbitTrail, ndcX, ndcY, refs.camera);
+    setOrbitTrailCount(refs.orbitTrail.points.length);
+    refs.renderCurrentFrame();
+  };
+
+  const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!orbitTrailModeRef.current || e.buttons !== 1 || engineRef.current !== 'threejs') return;
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    addOrbitTrailSample(refs.orbitTrail, ndcX, ndcY, refs.camera);
+    setOrbitTrailCount(refs.orbitTrail.points.length);
+    refs.renderCurrentFrame();
+  };
+
+  const handleClearOrbitTrail = () => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    clearOrbitTrail(refs.orbitTrail);
+    setOrbitTrailCount(0);
+    refs.renderCurrentFrame();
+  };
+
+  // #8 Save PNG Snapshot (zero watermark)
+  const handleSavePngSnapshot = () => {
+    const refs = sceneRefs.current;
+    if (!refs) return;
+    refs.renderCurrentFrame();
+    const dataUrl = refs.renderer.domElement.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${selectedModel}-rr-tech-labs.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  // #9 Record 6s 3D Video (zero watermark)
+  const handleRecordVideo = () => {
+    const refs = sceneRefs.current;
+    if (!refs || isRecordingVideo) return;
+    const canvas = refs.renderer.domElement as HTMLCanvasElement & {
+      captureStream?: (fps?: number) => MediaStream;
+    };
+
+    if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      setVideoStatus(
+        lang === 'hi'
+          ? 'इस डिवाइस पर वीडियो रिकॉर्डिंग सपोर्ट नहीं है।'
+          : 'WebM video capture unsupported on this browser.'
+      );
+      return;
+    }
+
+    const mimeType = pickSupportedVideoMimeType((m) => MediaRecorder.isTypeSupported(m));
+    const stream = canvas.captureStream(30);
+    const chunks: BlobPart[] = [];
+    const recorder = mimeType
+      ? new MediaRecorder(stream, { mimeType })
+      : new MediaRecorder(stream);
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
+    };
+    recorder.onstop = () => {
+      if (videoProgressTimerRef.current !== null) {
+        window.clearInterval(videoProgressTimerRef.current);
+        videoProgressTimerRef.current = null;
+      }
+      const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${selectedModel}-rr-tech-labs.webm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setIsRecordingVideo(false);
+      setVideoProgress(100);
+      setVideoStatus(lang === 'hi' ? '6s WebM वीडियो डाउनलोड हो गया!' : '6s WebM loop saved!');
+    };
+
+    setIsRecordingVideo(true);
+    setVideoProgress(0);
+    setVideoStatus(lang === 'hi' ? '360° 3D लूप रिकॉर्ड हो रहा है...' : 'Capturing 6s turntable loop...');
+    if (speedRef.current === 0) setRotationSpeed(0.65);
+
+    recorder.start(200);
+    const started = Date.now();
+    videoProgressTimerRef.current = window.setInterval(() => {
+      const pct = Math.min(99, Math.round(((Date.now() - started) / 6000) * 100));
+      setVideoProgress(pct);
+    }, 120);
+
+    videoStopTimerRef.current = window.setTimeout(() => {
+      if (recorder.state !== 'inactive') recorder.stop();
+      stream.getTracks().forEach((t) => t.stop());
+    }, 6000);
+  };
+
+  // #15 Copy Embed Snippet
+  const activeMeta = copy.studio.models[selectedModel];
+  const activeFinishLabel =
+    finishId === 'original'
+      ? 'Original'
+      : MATERIAL_FINISHES.find((f) => f.id === finishId)?.labelEn || finishId;
+
+  const handleCopyEmbedSnippet = async () => {
+    const snippet = buildStudioEmbedSnippet({
+      modelId: selectedModel,
+      modelName: activeMeta.name,
+      brandName,
+      finishLabel: activeFinishLabel,
+      colorTempK,
+    });
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setEmbedCopied(true);
+      window.setTimeout(() => setEmbedCopied(false), 2000);
+    } catch {
+      setEmbedCopied(true);
+      window.setTimeout(() => setEmbedCopied(false), 2000);
+    }
+  };
+
+  // #10 Use This 3D Look in My Project
+  const handleUseLookInProject = () => {
+    onUseStudioLook?.({
+      modelId: selectedModel,
+      modelName: activeMeta.name,
+      brandName,
+      finishLabel: activeFinishLabel,
+      colorTempK,
+    });
   };
 
   const handleGalleryPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -793,9 +1487,9 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
     setTiltState(computeTiltParallax(t.clientX, t.clientY, rect));
   };
 
-  const activeMeta = copy.studio.models[selectedModel];
   const activeRender = STUDIO_HOLOGRAM_RENDERS[selectedModel];
   const activeFilter = STUDIO_NEON_FILTERS[neonFilter];
+  const compareModelMeta = copy.studio.models[compareModelId];
 
   return (
     <section
@@ -810,7 +1504,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           </p>
           <h1
             id="studio-heading"
-            className="text-[22px] sm:text-3xl font-bold tracking-tight text-[var(--ink-primary)] mt-0.5"
+            className="text-[22px] sm:text-3xl font-bold tracking-tight rr-gradient-text mt-0.5"
           >
             {copy.studio.heading}
           </h1>
@@ -821,7 +1515,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           </p>
         </div>
 
-        {/* Mode Switch + WebXR AR + Upload GLB */}
+        {/* Mode Switch + WebXR AR + Share + Upload GLB + Export GLB */}
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
@@ -971,7 +1665,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
       )}
 
       {/* Main 3D Stage */}
-      <div className="relative w-full h-[310px] sm:h-[430px] rounded-xl sm:rounded-2xl overflow-hidden border border-white/15 bg-slate-950 shadow-2xl">
+      <div className="relative w-full h-[320px] sm:h-[430px] rounded-xl sm:rounded-2xl overflow-hidden border border-white/15 bg-black shadow-2xl">
         {/* MODE 2 (Optional): Photorealistic 3D Hologram & Depth Parallax Gallery */}
         {engine === 'gallery' && (
           <div
@@ -981,12 +1675,11 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
             onPointerLeave={() => setTiltState(REST_TILT_PARALLAX)}
             onTouchMove={handleGalleryTouchMove}
             onTouchEnd={() => setTiltState(REST_TILT_PARALLAX)}
-            className="relative w-full h-full overflow-hidden flex items-center justify-center bg-slate-950 select-none cursor-crosshair"
+            className="relative w-full h-full overflow-hidden flex items-center justify-center bg-black select-none cursor-crosshair"
             style={{
               boxShadow: `inset 0 0 90px ${activeFilter.rimGlow}`,
             }}
           >
-            {/* Interactive 3D Tilting & Zooming High-Res Render Layer */}
             <div
               style={{
                 transform: `perspective(1200px) rotateX(${tiltState.rx * 0.9}deg) rotateY(${tiltState.ry * 0.9}deg) scale(${zoomScale})`,
@@ -1011,14 +1704,12 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
               />
             </div>
 
-            {/* Neon Lighting Color Grade & Radial Studio Glow */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 transition-all duration-300"
               style={{ background: activeFilter.overlayGradient }}
             />
 
-            {/* Specular Holographic Light Sheen Tracking Pointer */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 transition-opacity duration-200"
@@ -1028,7 +1719,6 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
               }}
             />
 
-            {/* Optional Architectural Hologram Blueprint HUD Grid */}
             {hudGrid && (
               <div
                 aria-hidden="true"
@@ -1041,13 +1731,12 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
               />
             )}
 
-            {/* Top Left & Right Spec Badges */}
             <div className="pointer-events-none absolute top-4 inset-x-4 z-10 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg backdrop-blur-md bg-slate-950/70 border border-white/15 text-xs font-semibold text-white">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/80 border border-white/15 text-xs font-semibold text-white">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-300" aria-hidden="true" />
                 <span>{activeMeta.name}</span>
               </div>
-              <div className="px-2.5 py-1 rounded-md backdrop-blur-md bg-slate-950/70 border border-white/15 font-mono text-[11px] font-semibold text-slate-100 tabular-nums">
+              <div className="px-2.5 py-1 rounded-md bg-black/80 border border-white/15 font-mono text-[11px] font-semibold text-slate-100 tabular-nums">
                 {zoomScale.toFixed(2)}× · {copy.studio.neonFilters[neonFilter]}
               </div>
             </div>
@@ -1057,24 +1746,67 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
         {/* MODE 1 (DEFAULT): Live Interactive 360° Three.js WebGL Stage */}
         {engine === 'threejs' && (
           <>
+            {/* #7 Non-blocking Top-Left FPS Pill + #16 Top-Right Geometry Vertices/Triangles Pill */}
             <div className="pointer-events-none absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-white/15 text-[11px] font-semibold text-white">
-                <Sparkles className="w-3 h-3 text-purple-300" aria-hidden="true" />
-                <span>{uploadedFileName || activeMeta.name}</span>
+              <div
+                data-testid="studio-fps-badge"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[rgba(10,12,18,0.84)] border border-white/15 text-[10.5px] sm:text-[11px] font-mono font-semibold text-emerald-300 tabular-nums"
+              >
+                <Activity className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>{liveFps} FPS</span>
               </div>
-              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950/90 border border-white/15 text-[10.5px] font-semibold text-slate-100">
-                <Rotate3d className="w-3 h-3 text-cyan-300" aria-hidden="true" />
-                <span>{copy.home.dragCue}</span>
+
+              <div
+                data-testid="studio-geometry-badge"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[rgba(10,12,18,0.84)] border border-white/15 text-[10.5px] sm:text-[11px] font-mono font-semibold text-sky-200 tabular-nums"
+              >
+                <Cpu className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
+                <span>
+                  {geoStats.vertices.toLocaleString()} Vertices • {geoStats.triangles.toLocaleString()} Tris
+                </span>
               </div>
             </div>
 
-            {/* On-Screen Zoom In / Out Button Controls for Mobile & Touch Accessibility */}
+            {/* #12 Before / After Split Visual Divider */}
+            {splitCompare && !compareModels && (
+              <div
+                aria-hidden="true"
+                data-testid="studio-split-divider"
+                className="pointer-events-none absolute inset-y-0 z-10 w-[2px] bg-gradient-to-b from-sky-400 via-purple-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.75)]"
+                style={{ left: `${splitRatio}%` }}
+              >
+                <span className="absolute bottom-3 right-2 px-1.5 py-0.5 rounded bg-black/85 border border-white/15 font-mono text-[9.5px] text-sky-200 whitespace-nowrap">
+                  WIREFRAME
+                </span>
+                <span className="absolute bottom-3 left-2 px-1.5 py-0.5 rounded bg-black/85 border border-white/15 font-mono text-[9.5px] text-emerald-200 whitespace-nowrap">
+                  SHADED 3D
+                </span>
+              </div>
+            )}
+
+            {/* #19 Compare 2 Models Split Divider */}
+            {compareModels && (
+              <div
+                aria-hidden="true"
+                data-testid="studio-compare-divider"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-10 w-[1px] bg-white/25"
+              >
+                <span className="absolute bottom-3 right-2 px-2 py-0.5 rounded bg-black/85 border border-white/15 text-[10px] font-semibold text-sky-200 whitespace-nowrap">
+                  {activeMeta.name}
+                </span>
+                <span className="absolute bottom-3 left-2 px-2 py-0.5 rounded bg-black/85 border border-white/15 text-[10px] font-semibold text-purple-200 whitespace-nowrap">
+                  {compareModelMeta.name}
+                </span>
+              </div>
+            )}
+
+            {/* On-Screen Zoom In / Out Controls */}
             <div
               role="group"
               aria-label={copy.studio.zoomLabel}
               onPointerDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
-              className="pointer-events-auto absolute bottom-3 right-3 z-20 inline-flex items-center gap-0.5 p-1 rounded-xl bg-slate-950/92 border border-white/20 shadow-xl"
+              className="pointer-events-auto absolute bottom-3 right-3 z-20 inline-flex items-center gap-0.5 p-1 rounded-xl bg-[rgba(10,12,18,0.9)] border border-white/20 shadow-xl"
             >
               <button
                 type="button"
@@ -1115,16 +1847,18 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
         <div
           ref={mountRef}
           data-testid="studio-3d-canvas"
-          className={`w-full h-full cursor-grab active:cursor-grabbing ${
-            engine === 'threejs' ? 'block' : 'hidden'
-          }`}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          className={`w-full h-full ${
+            orbitTrailMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+          } ${engine === 'threejs' ? 'block' : 'hidden'}`}
         />
 
         {/* MODE 3: Model-Viewer WebXR AR Stage */}
         {engine === 'model-viewer' && (
           <div
             data-testid="model-viewer-stage"
-            className="w-full h-full flex items-center justify-center bg-[var(--bg-surface-muted)]"
+            className="w-full h-full flex items-center justify-center bg-black"
           >
             {modelViewerSrc ? (
               <model-viewer
@@ -1159,7 +1893,7 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
         )}
       </div>
 
-      {/* Collapsible Studio Control Deck Placed Cleanly Below 3D Stage */}
+      {/* Collapsible Core Control Deck (Lighting, Wireframe, Reset View, Rotation Speed) */}
       <div className="mt-3 w-full flex flex-col items-center">
         <div className="w-full flex justify-end mb-1.5">
           <button
@@ -1354,6 +2088,63 @@ export function ModelStudioView({ visualTheme, lang, copy }: ModelStudioViewProp
           </div>
         )}
       </div>
+
+      {/* Clean 4-Tab Smoked-Glass Pro Studio Drawer Directly Below Rotation Speed */}
+      {engine === 'threejs' && (
+        <StudioFeatureDrawer
+          lang={lang}
+          activeTab={drawerTab}
+          onChangeTab={setDrawerTab}
+          brandName={brandName}
+          onChangeBrandName={setBrandName}
+          logoStickerName={logoStickerName}
+          onUploadLogoSticker={handleUploadLogoSticker}
+          onClearLogoSticker={handleClearLogoSticker}
+          savedLook={savedLook}
+          saveToast={saveToast}
+          onSaveLook={handleSaveLook}
+          onLoadSavedLook={handleLoadSavedLook}
+          finishId={finishId}
+          onChangeFinish={setFinishId}
+          colorTempK={colorTempK}
+          onChangeColorTempK={setColorTempK}
+          keyLightDeg={keyLightDeg}
+          onChangeKeyLightDeg={setKeyLightDeg}
+          gyroEnabled={gyroEnabled}
+          gyroStatus={gyroStatus}
+          onToggleGyro={handleToggleGyro}
+          explodedPct={explodedPct}
+          onChangeExplodedPct={setExplodedPct}
+          cameraPreset={cameraPreset}
+          onSelectCameraPreset={handleSelectCameraPreset}
+          voicePulse={voicePulse}
+          voiceStatus={voiceStatus}
+          onToggleVoicePulse={handleToggleVoicePulse}
+          splitCompare={splitCompare}
+          splitRatio={splitRatio}
+          onToggleSplitCompare={() => setSplitCompare((v) => !v)}
+          onChangeSplitRatio={setSplitRatio}
+          dispersed={dispersed}
+          onToggleDispersed={() => setDispersed((v) => !v)}
+          orbitTrailMode={orbitTrailMode}
+          orbitTrailCount={orbitTrailCount}
+          onToggleOrbitTrail={() => setOrbitTrailMode((v) => !v)}
+          onClearOrbitTrail={handleClearOrbitTrail}
+          compareModels={compareModels}
+          compareModelId={compareModelId}
+          onToggleCompareModels={() => setCompareModels((v) => !v)}
+          onChangeCompareModelId={setCompareModelId}
+          onSavePngSnapshot={handleSavePngSnapshot}
+          isRecordingVideo={isRecordingVideo}
+          videoProgress={videoProgress}
+          videoStatus={videoStatus}
+          onRecordVideo={handleRecordVideo}
+          embedCopied={embedCopied}
+          onCopyEmbedSnippet={handleCopyEmbedSnippet}
+          onUseLookInProject={handleUseLookInProject}
+          activeModelName={activeMeta.name}
+        />
+      )}
     </section>
   );
 }

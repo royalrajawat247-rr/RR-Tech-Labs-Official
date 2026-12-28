@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { Sparkles, Send, ShieldCheck, Mail, MapPin, UserCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ShieldCheck, MapPin, ArrowRight, CheckCircle2, Upload } from 'lucide-react';
 import { COMPANY_INFO } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { PageRoute } from '../utils/router';
 import { buildAboutArticleSchema } from '../utils/schemaOrg';
 import { AboutCorporateShowcase } from './AboutCorporateShowcase';
 import { trackGAEvent } from '../utils/analytics';
+import {
+  GmailBrandIcon,
+  InstagramBrandIcon,
+  TelegramBrandIcon,
+  WhatsAppBrandIcon,
+} from './SocialBrandIcons';
+import { CopyInstagramButton } from './CopyInstagramButton';
+import { AboutLanyardStage } from './AboutLanyardStage';
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  SUPPORT_EMAIL,
+  TELEGRAM_URL,
+  WHATSAPP_CHANNEL_URL,
+} from '../data/verifiedApps';
 
 interface AboutViewProps {
   lang: LanguageCode;
@@ -14,12 +29,48 @@ interface AboutViewProps {
 }
 
 const PERMANENT_FOUNDER_PHOTO = '/assets/aistudio/FB_IMG_1789783610437_207f744d.jpg';
+const STORAGE_KEY_FOUNDER_PHOTO = 'rr_tech_founder_photo_custom';
+
+const LANYARD_STIFFNESS = 275;
+const LANYARD_DAMPING = 23;
 
 export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
   const [isFlipped, setIsFlipped] = useState(false);
+  const [founderPhotoSrc, setFounderPhotoSrc] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY_FOUNDER_PHOTO);
+        if (saved && saved.trim().length > 0) return saved;
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return PERMANENT_FOUNDER_PHOTO;
+  });
+  const [photoBroken, setPhotoBroken] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
-  // 3D Lanyard physics ref with smoother spring damping & touch-tilt feedback
+  const handleFallbackPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (!result) return;
+      setFounderPhotoSrc(result);
+      setPhotoBroken(false);
+      try {
+        window.localStorage.setItem(STORAGE_KEY_FOUNDER_PHOTO, result);
+      } catch {
+        // ignore quota errors
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Natural spring-damped 3D lanyard physics hardcoded internally (stiffness: 275, damping: 23)
   const cardContainerRef = useRef<HTMLDivElement>(null);
+  const flashPulseRef = useRef(0);
   const physicsRef = useRef({
     rx: 0,
     ry: 0,
@@ -32,126 +83,22 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
     lastY: 0,
   });
 
-  // Calm Rain + Distant Soft Lightning Canvas Ref behind Hanging ID Card (z-index: 0)
-  const calmCanvasRef = useRef<HTMLCanvasElement>(null);
-  const lightningActiveRef = useRef(false);
-  const lightningAlphaRef = useRef(0);
-  const lightningSegmentsRef = useRef<Array<{ x1: number; y1: number; x2: number; y2: number }>>([]);
-
-  const triggerCalmLightning = () => {
-    if (lightningActiveRef.current) return;
-    lightningActiveRef.current = true;
-    lightningAlphaRef.current = 1.0;
-
-    const w = 320;
-    const h = 420;
-    const startX = w * (0.3 + Math.random() * 0.4);
-    const startY = 10;
-    const segments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-
-    let currX = startX;
-    let currY = startY;
-    const steps = 5 + Math.floor(Math.random() * 3);
-
-    for (let i = 0; i < steps; i++) {
-      const nextX = currX + (Math.random() - 0.5) * 50;
-      const nextY = currY + (h / steps) * (0.8 + Math.random() * 0.4);
-      segments.push({ x1: currX, y1: currY, x2: nextX, y2: nextY });
-      currX = nextX;
-      currY = nextY;
-    }
-
-    lightningSegmentsRef.current = segments;
-
-    setTimeout(() => {
-      lightningActiveRef.current = false;
-    }, 450);
-  };
-
-  // Calm Rain & Soft Lightning render loop behind ID card
+  // Spring-damped animation loop (auto-pauses on document.hidden / prefers-reduced-motion)
   useEffect(() => {
-    const canvas = calmCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    let animId = 0;
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
-    let animId: number;
-    let lastLightning = Date.now();
-    const lightningInterval = 4500;
-
-    const drops = Array.from({ length: 32 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      len: 12 + Math.random() * 18,
-      speed: 2.2 + Math.random() * 2.5,
-    }));
-
-    const render = () => {
-      if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        animId = requestAnimationFrame(render);
+    const updatePhysics = () => {
+      if (document.hidden || mq?.matches) {
+        animId = requestAnimationFrame(updatePhysics);
         return;
       }
 
-      const now = Date.now();
-      if (now - lastLightning > lightningInterval) {
-        triggerCalmLightning();
-        lastLightning = now;
-      }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (const d of drops) {
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x - 3, d.y + d.len);
-        d.y += d.speed;
-        d.x -= 0.6;
-        if (d.y > canvas.height) {
-          d.y = -20;
-          d.x = Math.random() * canvas.width;
-        }
-      }
-      ctx.stroke();
-
-      if (lightningAlphaRef.current > 0) {
-        ctx.save();
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = '#38BDF8';
-        ctx.lineWidth = 1.8;
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.28 * lightningAlphaRef.current})`;
-
-        for (const seg of lightningSegmentsRef.current) {
-          ctx.beginPath();
-          ctx.moveTo(seg.x1, seg.y1);
-          ctx.lineTo(seg.x2, seg.y2);
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        lightningAlphaRef.current -= 0.05;
-      }
-
-      animId = requestAnimationFrame(render);
-    };
-
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, []);
-
-  // Smoother spring damping animation loop for 3D Lanyard ID Card (stiffness: 140, damping: 18)
-  useEffect(() => {
-    let animId: number;
-    const stiffness = 140;
-    const damping = 18;
-
-    const updatePhysics = () => {
       const p = physicsRef.current;
       if (!p.isDragging) {
-        const ax = -stiffness * p.rx - damping * p.vx;
-        const ay = -stiffness * p.ry - damping * p.vy;
-        const az = -stiffness * p.rz - damping * p.vz;
+        const ax = -LANYARD_STIFFNESS * p.rx - LANYARD_DAMPING * p.vx;
+        const ay = -LANYARD_STIFFNESS * p.ry - LANYARD_DAMPING * p.vy;
+        const az = -LANYARD_STIFFNESS * p.rz - LANYARD_DAMPING * p.vz;
 
         p.vx += ax * 0.016;
         p.vy += ay * 0.016;
@@ -258,11 +205,9 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
 
             <h1
               id="about-company-heading"
-              className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-snug text-balance"
+              className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug text-balance rr-gradient-text"
             >
-              <span className="bg-gradient-to-r from-white via-purple-200 to-amber-200 bg-clip-text text-transparent">
-                Welcome to RR Tech Labs
-              </span>
+              Welcome to RR Tech Labs
             </h1>
 
             <div className="mt-1 text-xs font-semibold text-purple-400">
@@ -273,8 +218,8 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               Digital-first software studio building lightweight mobile utilities, offline-first PWAs, and interactive 3D WebGL websites. Engineered for absolute data privacy and lightning-fast local execution.
             </p>
 
-            {/* Action Buttons + Multi-Color Follow & Join Buttons */}
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            {/* Action Buttons + Official Brand Social & Support Pills */}
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 max-w-full">
               <button
                 type="button"
                 onClick={() => {
@@ -287,72 +232,84 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  trackGAEvent('contact_click', { source: 'about_section1' });
-                  window.location.href = `mailto:${COMPANY_INFO.email}`;
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white backdrop-blur-md transition-all cursor-pointer active:scale-95"
-              >
-                <span>Contact</span>
-                <Mail className="w-4 h-4 text-amber-400" aria-hidden="true" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2 max-w-full">
+                <span className="inline-flex items-center gap-1 max-w-full">
+                  <a
+                    href={INSTAGRAM_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 max-w-full pl-3 pr-1.5 py-1.5 rounded-full text-xs font-semibold border border-pink-400/40 bg-[rgba(10,10,15,0.78)] hover:bg-pink-500/15 hover:border-pink-400 text-pink-100 backdrop-blur-md transition-all active:scale-95 [overflow-wrap:anywhere]"
+                    title={`Instagram — @${INSTAGRAM_HANDLE}`}
+                  >
+                    <InstagramBrandIcon size={18} />
+                    <span className="bg-gradient-to-r from-[#F472B6] via-[#FB923C] to-[#A855F7] bg-clip-text text-transparent">
+                      Follow • @{INSTAGRAM_HANDLE}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[10px] font-bold text-pink-200 shrink-0">
+                      Follow
+                    </span>
+                  </a>
+                  <CopyInstagramButton compact />
+                </span>
 
-              <div className="flex items-center gap-2 ml-2">
                 <a
-                  href="https://instagram.com/rrtechlabs_official/"
+                  href={TELEGRAM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-transform active:scale-95 shadow-sm"
-                  style={{
-                    background: 'rgba(244, 114, 182, 0.1)',
-                    border: '1.5px solid transparent',
-                    borderImage: 'linear-gradient(135deg, #F472B6, #FB923C, #A855F7) 1',
-                  }}
-                  title="Instagram @rrtechlabs_official"
+                  className="inline-flex items-center gap-2 max-w-full pl-3 pr-1.5 py-1.5 rounded-full text-xs font-semibold border border-sky-400/40 bg-[rgba(10,10,15,0.78)] hover:bg-sky-500/15 hover:border-sky-400 text-sky-100 backdrop-blur-md transition-all active:scale-95 [overflow-wrap:anywhere]"
+                  title="Telegram Channel: RR Free Tech & AI Tools"
                 >
-                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="url(#ig-grad)" strokeWidth="2.2"><defs><linearGradient id="ig-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#F472B6"/><stop offset="50%" stopColor="#FB923C"/><stop offset="100%" stopColor="#A855F7"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-                  <span className="bg-gradient-to-r from-[#F472B6] via-[#FB923C] to-[#A855F7] bg-clip-text text-transparent">Follow</span>
+                  <TelegramBrandIcon size={18} />
+                  <span className="bg-gradient-to-r from-[#38BDF8] via-[#6366F1] to-[#22D3EE] bg-clip-text text-transparent">
+                    Join • RR Free Tech &amp; AI Tools
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0">
+                    Join
+                  </span>
                 </a>
 
                 <a
-                  href="https://t.me/rrtechlabs_official"
+                  href={WHATSAPP_CHANNEL_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-transform active:scale-95 shadow-sm"
-                  style={{
-                    background: 'rgba(56, 189, 248, 0.1)',
-                    border: '1.5px solid transparent',
-                    borderImage: 'linear-gradient(135deg, #38BDF8, #6366F1, #22D3EE) 1',
-                  }}
-                  title="Telegram Channel"
+                  className="inline-flex items-center gap-2 max-w-full pl-3 pr-1.5 py-1.5 rounded-full text-xs font-semibold border border-emerald-400/45 bg-[rgba(10,10,15,0.78)] hover:bg-emerald-500/15 hover:border-emerald-300 text-emerald-200 backdrop-blur-md transition-all active:scale-95 [overflow-wrap:anywhere]"
+                  title="WhatsApp Channel"
                 >
-                  <Send className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-                  <span className="bg-gradient-to-r from-[#38BDF8] via-[#6366F1] to-[#22D3EE] bg-clip-text text-transparent">Join</span>
+                  <WhatsAppBrandIcon size={18} />
+                  <span>Join • WhatsApp Channel</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-200 shrink-0">
+                    Join
+                  </span>
+                </a>
+
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  onClick={() => trackGAEvent('contact_click', { source: 'about_section1' })}
+                  className="inline-flex items-center gap-2 max-w-full px-3.5 py-2 rounded-full text-xs font-semibold border border-amber-400/40 bg-[rgba(10,10,15,0.78)] hover:bg-amber-500/15 hover:border-amber-300 text-amber-100 backdrop-blur-md transition-all cursor-pointer active:scale-95 [overflow-wrap:anywhere]"
+                  title={SUPPORT_EMAIL}
+                >
+                  <GmailBrandIcon size={18} />
+                  <span>Direct Support: {SUPPORT_EMAIL}</span>
                 </a>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Hanging 3D Lanyard ID Card with calm rain + soft lightning strictly behind at z-index: 0 */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center relative py-4">
-            <div className="w-[28px] h-[54px] bg-gradient-to-b from-gray-800 via-gray-900 to-gray-800 border-x border-white/20 shadow-md relative z-20 flex items-center justify-center overflow-hidden">
-              <span className="text-[7px] font-bold text-gray-400 tracking-tighter [writing-mode:vertical-rl] rotate-180 select-none">
+          {/* Right Column: Hanging 3D Lanyard ID Card inside Volumetric 3D Studio Stage (z-0) */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center relative py-6 sm:py-8">
+            <AboutLanyardStage tiltRef={physicsRef} flashPulseRef={flashPulseRef} />
+
+            {/* Woven Lanyard Strap */}
+            <div className="w-[30px] h-[56px] bg-gradient-to-b from-[#0b0e14] via-[#1c2230] to-[#0b0e14] border-x border-white/25 shadow-[0_6px_14px_rgba(0,0,0,0.85)] relative z-20 flex items-center justify-center overflow-hidden">
+              <span className="text-[6.5px] font-bold tracking-widest rr-gradient-text-soft [writing-mode:vertical-rl] rotate-180 select-none">
                 RR TECH LABS
               </span>
             </div>
 
-            <div className="w-10 h-5 bg-gradient-to-r from-gray-400 via-gray-200 to-gray-500 rounded-sm border border-black/40 shadow-md relative z-20 -mt-1 flex items-center justify-center">
-              <div className="w-2.5 h-2.5 rounded-full bg-gray-900 border border-gray-400" />
+            {/* Brushed Titanium Metallic Lanyard Clip */}
+            <div className="w-11 h-5 bg-gradient-to-b from-slate-200 via-slate-400 to-slate-700 rounded-sm border border-white/40 shadow-[0_6px_16px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.75)] relative z-20 -mt-1 flex items-center justify-center">
+              <div className="w-3 h-3 rounded-full bg-gradient-to-br from-slate-900 to-black border border-slate-300/70 shadow-inner" />
             </div>
-
-            <canvas
-              ref={calmCanvasRef}
-              width={320}
-              height={420}
-              className="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-85"
-            />
 
             <div
               ref={cardContainerRef}
@@ -361,9 +318,9 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               onPointerUp={handlePointerUp}
               onClick={() => {
                 setIsFlipped((v) => !v);
-                triggerCalmLightning();
+                flashPulseRef.current = 1.0;
               }}
-              className="cursor-pointer active:cursor-grabbing relative z-20 touch-none select-none transition-shadow hover:shadow-[0_0_45px_rgba(168,85,247,0.5)] rounded-2xl"
+              className="cursor-pointer active:cursor-grabbing relative z-20 touch-none select-none transition-shadow duration-300 hover:shadow-[0_0_52px_rgba(192,132,252,0.48),0_0_24px_rgba(56,189,248,0.3)] rounded-2xl shadow-[0_24px_50px_-14px_rgba(0,0,0,0.95)]"
               style={{
                 transformOrigin: 'top center',
                 transformStyle: 'preserve-3d',
@@ -379,15 +336,16 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               >
                 {/* FRONT FACE */}
                 <div
-                  className="absolute inset-0 rounded-2xl p-4 text-white overflow-hidden shadow-2xl border border-white/15 flex flex-col justify-between"
+                  className="absolute inset-0 rounded-2xl p-4 text-white overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.28)] border border-white/20 flex flex-col justify-between"
                   style={{
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
-                    background: 'rgba(10, 10, 15, 0.78)',
+                    background: 'rgba(10, 10, 15, 0.8)',
                     backdropFilter: 'blur(14px)',
                   }}
                 >
-                  <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/10 via-transparent to-amber-400/10 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#38BDF8]/10 via-transparent to-[#FB923C]/10 pointer-events-none" />
+                  <div className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent pointer-events-none" />
 
                   <div className="flex items-center justify-between pb-3 border-b border-white/10 relative z-10">
                     <div className="flex items-center gap-2">
@@ -408,15 +366,50 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                     </span>
                   </div>
 
-                  <div className="relative w-full flex-1 my-3 rounded-xl overflow-hidden border border-white/20 bg-black/70 shadow-inner group">
-                    <img
-                      src={PERMANENT_FOUNDER_PHOTO}
-                      alt="Royal Rajawat - Founder • RR Tech Labs"
-                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  <div className="relative w-full flex-1 min-h-[172px] my-3 rounded-xl overflow-hidden border border-white/20 bg-gradient-to-b from-slate-950 via-[#080910] to-black shadow-inner group">
+                    {!photoBroken ? (
+                      <img
+                        src={founderPhotoSrc}
+                        alt="Royal Rajawat - Founder • RR Tech Labs"
+                        onError={() => setPhotoBroken(true)}
+                        onLoad={() => setPhotoBroken(false)}
+                        style={{ objectFit: 'cover', objectPosition: 'center top' }}
+                        className="w-full h-full block transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        data-testid="founder-photo-fallback"
+                        className="w-full h-full flex flex-col items-center justify-center gap-2 p-3 pb-11 bg-[radial-gradient(circle_at_50%_30%,rgba(56,189,248,0.16),rgba(10,10,18,0.96)_72%)]"
+                      >
+                        <div className="w-12 h-12 rounded-full border border-sky-400/40 bg-black/80 flex items-center justify-center font-display font-bold text-base rr-gradient-text shadow-[0_0_20px_rgba(56,189,248,0.22)]">
+                          RR
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="founder-upload-photo-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            photoInputRef.current?.click();
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-sky-400/45 bg-black/80 hover:bg-sky-500/20 text-[10.5px] font-semibold text-sky-200 transition-colors cursor-pointer"
+                        >
+                          <Upload className="w-3 h-3" aria-hidden="true" />
+                          <span>{lang === 'hi' ? 'फ़ोटो अपलोड करें' : 'Upload Photo'}</span>
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFallbackPhotoUpload}
+                      onClick={(e) => e.stopPropagation()}
+                      className="hidden"
+                      aria-label="Upload Founder Portrait Photo"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/82 via-black/15 to-transparent pointer-events-none" />
                     
-                    <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
                       <div>
                         <div className="font-display font-bold text-sm text-white drop-shadow">
                           Royal Rajawat
@@ -481,7 +474,7 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                       </div>
                     </div>
                     <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2 flex items-center gap-2 text-xs">
-                      <Mail className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                      <GmailBrandIcon size={16} />
                       <span className="font-mono text-gray-200 text-[11px] truncate">royalrajawat247@gmail.com</span>
                     </div>
                   </div>
@@ -492,6 +485,7 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                 </div>
               </div>
             </div>
+
           </div>
         </div>
       </div>
@@ -581,7 +575,7 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               href={`mailto:${COMPANY_INFO.email}`}
               className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-gray-200 hover:text-white transition-colors min-w-0"
             >
-              <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+              <GmailBrandIcon size={16} />
               <span className="whitespace-nowrap">{COMPANY_INFO.email}</span>
             </a>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#FCA5A5] bg-[rgba(239,68,68,0.16)] border border-[rgba(239,68,68,0.55)] shrink-0 whitespace-nowrap">

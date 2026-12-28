@@ -13,7 +13,6 @@ import { OFFICIAL_APPS } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import {
   computeAnalyticsSummary,
-  formatMetricCount,
   getRecordTotalUsage,
   sortAppIdsByMetric,
   type AnalyticsSortKey,
@@ -21,6 +20,7 @@ import {
   type AppAnalyticsMap,
 } from '../utils/appAnalytics';
 import type { AppAnchorId } from '../utils/router';
+import { AnimatedCounter } from './AnimatedCounter';
 import { AppAnalyticsCharts } from './AppAnalyticsCharts';
 
 interface AppAnalyticsBoardProps {
@@ -140,7 +140,7 @@ export function AppAnalyticsBoard({
             data-testid="analytics-total-downloads"
             className="mt-1 font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)] tabular-nums"
           >
-            {formatMetricCount(summary.totalDownloads)}
+            <AnimatedCounter value={summary.totalDownloads} />
           </div>
         </div>
 
@@ -153,7 +153,7 @@ export function AppAnalyticsBoard({
             data-testid="analytics-total-views"
             className="mt-1 font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)] tabular-nums"
           >
-            {formatMetricCount(summary.totalViews)}
+            <AnimatedCounter value={summary.totalViews} />
           </div>
         </div>
 
@@ -166,7 +166,7 @@ export function AppAnalyticsBoard({
             data-testid="analytics-total-usage"
             className="mt-1 font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)] tabular-nums"
           >
-            {formatMetricCount(summary.totalEngagement)}
+            <AnimatedCounter value={summary.totalEngagement} />
           </div>
         </div>
 
@@ -180,10 +180,10 @@ export function AppAnalyticsBoard({
               data-testid="analytics-total-shares"
               className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)] tabular-nums"
             >
-              {formatMetricCount(summary.totalShares)}
+              <AnimatedCounter value={summary.totalShares} />
             </span>
             <span className="text-[10.5px] font-mono text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
-              {t.slidesShort}: {formatMetricCount(summary.totalSlideInteractions)}
+              {t.slidesShort}: <AnimatedCounter value={summary.totalSlideInteractions} durationMs={480} />
             </span>
           </div>
         </div>
@@ -316,7 +316,7 @@ export function AppAnalyticsBoard({
                   />
                 </div>
                 <span className="text-[10px] font-mono font-semibold text-[var(--accent-ink)] tabular-nums shrink-0 w-7 text-right">
-                  {pct}%
+                  <AnimatedCounter value={pct} durationMs={480} formatter={(v) => `${v}%`} />
                 </span>
               </div>
 
@@ -325,25 +325,25 @@ export function AppAnalyticsBoard({
                 <div className="min-w-0">
                   <div className="truncate">{t.downloadsShort}</div>
                   <div className="font-mono font-semibold text-[11px] text-[var(--ink-primary)]">
-                    {formatMetricCount(rec.downloads)}
+                    <AnimatedCounter value={rec.downloads} durationMs={520} />
                   </div>
                 </div>
                 <div className="min-w-0">
                   <div className="truncate">{t.viewsShort}</div>
                   <div className="font-mono font-semibold text-[11px] text-[var(--ink-primary)]">
-                    {formatMetricCount(rec.views)}
+                    <AnimatedCounter value={rec.views} durationMs={520} />
                   </div>
                 </div>
                 <div className="min-w-0">
                   <div className="truncate">{t.sharesShort}</div>
                   <div className="font-mono font-semibold text-[11px] text-[var(--ink-primary)]">
-                    {formatMetricCount(rec.shares)}
+                    <AnimatedCounter value={rec.shares} durationMs={520} />
                   </div>
                 </div>
                 <div className="min-w-0 text-right">
                   <div className="truncate">{t.slidesShort}</div>
                   <div className="font-mono font-semibold text-[11px] text-[var(--ink-primary)]">
-                    {formatMetricCount(rec.slideInteractions)}
+                    <AnimatedCounter value={rec.slideInteractions} durationMs={520} />
                   </div>
                 </div>
               </div>

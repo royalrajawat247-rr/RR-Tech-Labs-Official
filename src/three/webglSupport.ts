@@ -21,7 +21,7 @@ export function detectSoftwareGl(): boolean {
 
 export function getCappedPixelRatio(isSoftwareGl: boolean): number {
   if (isSoftwareGl || typeof window === 'undefined') return 1;
-  return Math.min(window.devicePixelRatio || 1, 2);
+  return Math.min(window.devicePixelRatio || 1, 1.5);
 }
 
 export function createStudioRenderer(
@@ -34,6 +34,7 @@ export function createStudioRenderer(
   const renderer = new THREE.WebGLRenderer({
     antialias: !isSoftwareGl,
     alpha,
+    preserveDrawingBuffer: true,
     powerPreference: 'high-performance',
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;

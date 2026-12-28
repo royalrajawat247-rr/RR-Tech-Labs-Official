@@ -2,55 +2,46 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildProjectOrderMailto,
-  buildSupportMailto,
-  validateSupportForm,
+  buildProjectOrderWhatsAppUrl,
+  INQUIRY_CAPABILITIES,
 } from './supportForm';
 
-test('validateSupportForm catches empty or malformed inputs', () => {
-  const errors = validateSupportForm({
-    name: 'A',
-    email: 'invalid-email',
-    topic: '',
-    message: 'Too short',
-  });
-  assert.ok(errors.name);
-  assert.ok(errors.email);
-  assert.ok(errors.topic);
-  assert.ok(errors.message);
+test('INQUIRY_CAPABILITIES exposes 6 custom build chips without fixed rupee price strings', () => {
+  assert.equal(INQUIRY_CAPABILITIES.length, 6);
+  for (const cap of INQUIRY_CAPABILITIES) {
+    assert.ok(!cap.labelEn.includes('₹'));
+    assert.ok(!cap.labelHi.includes('₹'));
+  }
 });
 
-test('validateSupportForm passes for complete valid submission', () => {
-  const errors = validateSupportForm({
-    name: 'Aarav Sharma',
-    email: 'aarav@example.com',
-    topic: 'Pure PDF Scanner & Editor',
-    message: 'Requesting compliance documentation for enterprise review.',
-  });
-  assert.deepEqual(errors, {});
-});
-
-test('buildSupportMailto formats recipient and encoded subject/body', () => {
-  const href = buildSupportMailto({
-    name: 'Aarav Sharma',
-    email: 'aarav@example.com',
-    topic: 'General Inquiry',
-    message: 'Hello RR Tech Labs team, checking store listing.',
-  });
-  assert.ok(href.startsWith('mailto:royalrajawat247@gmail.com?subject='));
-  assert.ok(href.includes('General%20Inquiry'));
-  assert.ok(href.includes('Aarav%20Sharma'));
-});
-
-test('buildProjectOrderMailto formats direct client project inquiry link cleanly', () => {
-  const href = buildProjectOrderMailto(
-    '3D Website',
-    'Interactive product portal with WebGL viewer'
+test('buildProjectOrderMailto dynamically encodes selected capabilities and zero fixed prices', () => {
+  const url = buildProjectOrderMailto(
+    'Mobile App',
+    'Offline shop ledger app',
+    'royalrajawat247@gmail.com',
+    ['billing-khata', 'ai-automation'],
+    'en'
   );
-  assert.ok(href.startsWith('mailto:royalrajawat247@gmail.com?subject='));
-  assert.ok(href.includes('3D%20Website'));
-  assert.ok(href.includes('Interactive%20product%20portal'));
-
-  const fallbackHref = buildProjectOrderMailto('Mobile App', '   ');
-  assert.ok(fallbackHref.includes('Mobile%20App'));
+  assert.ok(url.startsWith('mailto:royalrajawat247@gmail.com?subject='));
+  const decoded = decodeURIComponent(url);
+  assert.ok(decoded.includes('Mobile App'));
+  assert.ok(decoded.includes('Billing / Khata System'));
+  assert.ok(decoded.includes('AI / Automation Utility'));
+  assert.ok(decoded.includes('Offline shop ledger app'));
+  assert.ok(!decoded.includes('₹'));
 });
 
+test('buildProjectOrderWhatsAppUrl encodes selected capabilities in active language', () => {
+  const url = buildProjectOrderWhatsAppUrl(
+    '3D Website',
+    'Interactive showroom link',
+    ['showcase-3d', 'custom-idea'],
+    'en'
+  );
+  assert.ok(url.startsWith('https://wa.me/?text='));
+  const decoded = decodeURIComponent(url);
+  assert.ok(decoded.includes('3D Website'));
+  assert.ok(decoded.includes('3D Showcase & Portfolio'));
+  assert.ok(decoded.includes('Any Custom Idea'));
+  assert.ok(decoded.includes('https://whatsapp.com/channel/0029VbAJ6Hf7j6gE2eUF6a2Z'));
+});

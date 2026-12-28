@@ -129,14 +129,12 @@
     <script>
       (function () {
         try {
-          var theme = localStorage.getItem('rr-visual-theme') || 'light';
-          if (theme !== 'light' && theme !== 'amoled' && theme !== 'royal-gold') {
-            theme = 'light';
+          var theme = localStorage.getItem('rr-visual-theme') || 'amoled';
+          if (theme !== 'amoled' && theme !== 'royal-gold') {
+            theme = 'amoled';
           }
           document.documentElement.setAttribute('data-visual-theme', theme);
-          if (theme === 'amoled' || theme === 'royal-gold') {
-            document.documentElement.classList.add('dark');
-          }
+          document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>

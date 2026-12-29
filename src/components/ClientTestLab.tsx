@@ -1,24 +1,30 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  Calculator,
+  Camera,
   Check,
   Clock,
+  Gauge,
   HelpCircle,
   Layers,
+  MessageSquarePlus,
+  Pause,
+  Play,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import type { LanguageCode } from '../data/i18n';
 import { SUPPORT_EMAIL } from '../data/verifiedApps';
 import {
-  buildEstimateMailtoUrl,
-  buildEstimateWhatsAppUrl,
-  calculateProjectEstimate,
+  buildScopeMailtoUrl,
+  buildScopeWhatsAppUrl,
+  calculateProjectScope,
   ESTIMATOR_FEATURES,
-  formatInr,
-  PRISM_ACCENTS,
+  nextSpeedMultiplier,
+  SMOOTHNESS_SCENES,
   type EstimatorFeatureId,
-  type PrismAccentPreset,
+  type SmoothnessSceneId,
+  type SpeedMultiplier,
 } from '../utils/projectEstimator';
 import { LiquidBubbleButton } from './LiquidBubbleButton';
 import { SmoothnessPrismCanvas } from './SmoothnessPrismCanvas';
@@ -30,8 +36,12 @@ interface ClientTestLabProps {
 export function ClientTestLab({ lang }: ClientTestLabProps) {
   const isHi = lang === 'hi';
   const [selectedIds, setSelectedIds] = useState<EstimatorFeatureId[]>(['digital-card']);
-  const [activeAccent, setActiveAccent] = useState<PrismAccentPreset>(PRISM_ACCENTS[0]);
-  const [angles, setAngles] = useState<{ x: number; y: number }>({ x: 19, y: 33 });
+  const [customIdea, setCustomIdea] = useState<string>('');
+  const [sceneId, setSceneId] = useState<SmoothnessSceneId>('flagship-phone');
+  const [autoSpin, setAutoSpin] = useState<boolean>(true);
+  const [speedMultiplier, setSpeedMultiplier] = useState<SpeedMultiplier>(1);
+  const [angles, setAngles] = useState<{ x: number; y: number }>({ x: 14, y: 26 });
+  const captureFrameRef = useRef<(() => string | null) | null>(null);
 
   const toggleFeature = (id: EstimatorFeatureId) => {
     setSelectedIds((prev) =>
@@ -39,9 +49,20 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
     );
   };
 
-  const summary = calculateProjectEstimate(selectedIds);
-  const whatsappHref = buildEstimateWhatsAppUrl(summary, lang);
-  const mailtoHref = buildEstimateMailtoUrl(summary, lang, SUPPORT_EMAIL);
+  const handleSaveFramePng = () => {
+    const dataUrl = captureFrameRef.current?.();
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${sceneId}-rr-tech-labs.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const summary = calculateProjectScope(selectedIds, customIdea);
+  const whatsappHref = buildScopeWhatsAppUrl(summary, lang);
+  const mailtoHref = buildScopeMailtoUrl(summary, lang, SUPPORT_EMAIL);
 
   const trustSteps = [
     {
@@ -79,8 +100,8 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
       num: '1',
       q: isHi ? 'प्रोजेक्ट कितने दिन में तैयार होता है?' : 'How fast is delivery?',
       a: isHi
-        ? 'चुने गए मॉड्यूल के आधार पर 2 से 6 दिन में लाइव प्रीव्यू तैयार हो जाता है।'
-        : 'Ready in 2 to 6 days depending on selected features.',
+        ? 'चुने गए मॉड्यूल के आधार पर 2 से 5 दिन में लाइव प्रीव्यू तैयार हो जाता है।'
+        : 'Ready in 2 to 5 days depending on selected modules.',
     },
     {
       num: '2',
@@ -119,14 +140,14 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
         </h2>
         <p className="mt-1 text-xs sm:text-sm text-[var(--ink-muted)] max-w-2xl leading-relaxed">
           {isHi
-            ? 'अपने प्रोजेक्ट का अनुमानित खर्च और समय तुरंत देखें, उंगली से 3D स्मूदनेस चेक करें और 4-स्टेप सुरक्षित ऑर्डर प्रक्रिया समझें।'
-            : 'Calculate exact project cost & delivery days, test live touch 3D smoothness on your phone, and review our transparent 4-step payment process.'}
+            ? 'अपने प्रोजेक्ट के मॉड्यूल व कस्टम आइडिया चुनें, 6 लाइव 3D सीन्स की स्मूदनेस चेक करें और 4-स्टेप सुरक्षित ऑर्डर प्रक्रिया समझें।'
+            : 'Pick custom web modules and share your idea for a tailored quote, test 6 live animated 3D scenes on your phone, and review our transparent 4-step process.'}
         </p>
       </div>
 
-      {/* Interactive Blocks (a) Cost Estimator + (b) 3D Smoothness Check */}
+      {/* Interactive Blocks (a) Custom Project Scope Builder + (b) 3D Smoothness Check */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* (a) Live Project Cost & Delivery Estimator */}
+        {/* (a) Custom Project Scope Builder (Zero fixed ₹ prices) */}
         <div
           data-testid="live-project-estimator"
           className="lg:col-span-7 smoked-card-hover rounded-2xl border p-4 sm:p-5 theme-surface flex flex-col justify-between gap-4"
@@ -135,19 +156,24 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[var(--accent-soft)] border border-purple-400/35 flex items-center justify-center text-sky-300 shrink-0">
-                  <Calculator className="w-4 h-4" aria-hidden="true" />
+                  <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-display text-sm sm:text-base font-bold rr-gradient-text-soft truncate">
-                    {isHi ? 'लाइव प्रोजेक्ट खर्च व डिलीवरी एस्टीमेटर' : 'Live Project Cost & Delivery Estimator'}
+                    {isHi ? 'कस्टम प्रोजेक्ट स्कोप बिल्डर' : 'Custom Project Scope Builder'}
                   </h3>
                   <p className="text-[11px] text-gray-400 truncate">
-                    {isHi ? 'जरूरी फीचर्स चुनें और तुरंत ₹ टोटल देखें' : 'Toggle features below for instant ₹ estimate'}
+                    {isHi
+                      ? 'जरूरी मॉड्यूल चुनें और अपना कस्टम आइडिया लिखें'
+                      : 'Select features & add your idea for a tailored quote'}
                   </p>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 shrink-0">
-                {selectedIds.length} / {ESTIMATOR_FEATURES.length}
+              <span
+                data-testid="scope-selected-count"
+                className="px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 shrink-0 tabular-nums"
+              >
+                {summary.selectedCount} / {summary.totalModules} {isHi ? 'चुने गए' : 'Selected'}
               </span>
             </div>
 
@@ -193,38 +219,70 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
                       </div>
                     </div>
 
-                    <span className="font-mono text-xs sm:text-[13px] font-bold text-emerald-300 tabular-nums shrink-0">
-                      {formatInr(opt.priceInr)}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${
+                        checked
+                          ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
+                          : 'border-white/12 bg-black/60 text-gray-400'
+                      }`}
+                    >
+                      {checked ? (isHi ? 'शामिल' : 'Included') : isHi ? 'जोड़ें' : 'Add'}
                     </span>
                   </label>
                 );
               })}
             </div>
+
+            {/* Free-text Your Custom Idea Input Box */}
+            <div className="mt-3">
+              <label
+                htmlFor="scope-custom-idea"
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-200 mb-1.5"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+                <span>{isHi ? 'आपका कस्टम आइडिया (Your Custom Idea)' : 'Your Custom Idea'}</span>
+              </label>
+              <input
+                id="scope-custom-idea"
+                data-testid="scope-custom-idea-input"
+                type="text"
+                maxLength={180}
+                value={customIdea}
+                onChange={(e) => setCustomIdea(e.target.value)}
+                placeholder={
+                  isHi
+                    ? 'जैसे: क्लिनिक बुकिंग, ज्वेलरी 3D शोकेस या कस्टम PDF टूल...'
+                    : 'e.g., Clinic slot booking, 3D jewelry catalog, or custom PDF workflow...'
+                }
+                className="w-full px-3 py-2 rounded-xl border border-white/15 bg-black/80 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-400/70"
+              />
+            </div>
           </div>
 
-          {/* Live Calculated Total & Direct WhatsApp / Email Dispatch */}
+          {/* Live Turnaround & 1-Tap Request Custom Quote Dispatch */}
           <div className="pt-3 border-t border-white/10 space-y-3">
             <div className="rounded-xl border border-white/15 bg-black/75 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-[10.5px] font-medium text-gray-400">
-                  {isHi ? 'अनुमानित कुल राशि' : 'Estimated Total'}
+                  {isHi ? 'प्रोजेक्ट स्कोप सारांश' : 'Selected Scope'}
                 </div>
                 <div
-                  data-testid="estimator-total-price"
-                  className="font-display text-xl sm:text-2xl font-extrabold rr-gradient-text tabular-nums leading-tight"
+                  data-testid="estimator-scope-summary"
+                  className="font-display text-base sm:text-lg font-extrabold rr-gradient-text tabular-nums leading-tight"
                 >
-                  {formatInr(summary.totalInr)}
+                  {summary.selectedCount} / {summary.totalModules}{' '}
+                  {isHi ? 'मॉड्यूल चुने गए' : 'Modules Selected'}
                 </div>
               </div>
 
               <div className="text-right">
                 <div className="text-[10.5px] font-medium text-gray-400 flex items-center justify-end gap-1">
                   <Clock className="w-3 h-3 text-sky-300" aria-hidden="true" />
-                  <span>{isHi ? 'अनुमानित डिलीवरी' : 'Estimated Delivery'}</span>
+                  <span>{isHi ? 'अनुमानित समय' : 'Estimated Turnaround'}</span>
                 </div>
                 <div
                   data-testid="estimator-delivery-days"
-                  className="font-display text-sm sm:text-base font-bold text-sky-200 tabular-nums mt-0.5"
+                  className="font-display text-xs sm:text-sm font-bold text-sky-200 tabular-nums mt-0.5"
                 >
                   {isHi ? summary.deliveryLabelHi : summary.deliveryLabelEn}
                 </div>
@@ -239,7 +297,7 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
                 rel="noopener noreferrer"
                 testId="estimator-whatsapp-btn"
               >
-                {isHi ? 'यह एस्टीमेट WhatsApp पर भेजें' : 'Send This Estimate on WhatsApp'}
+                {isHi ? 'WhatsApp पर कस्टम कोट पाएं' : 'Request Custom Quote on WhatsApp'}
               </LiquidBubbleButton>
 
               <LiquidBubbleButton
@@ -247,13 +305,13 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
                 href={mailtoHref}
                 testId="estimator-email-btn"
               >
-                {isHi ? 'यह एस्टीमेट ईमेल करें' : 'Email This Estimate'}
+                {isHi ? 'ईमेल से कस्टम कोट पाएं' : 'Request Custom Quote via Email'}
               </LiquidBubbleButton>
             </div>
           </div>
         </div>
 
-        {/* (b) Hands-On 3D Smoothness Check Card */}
+        {/* (b) Hands-On 3D Smoothness Check Card — 6 Distinct Live 3D Animated Scenes */}
         <div
           data-testid="smoothness-prism-card"
           className="lg:col-span-5 smoked-card-hover rounded-2xl border p-4 sm:p-5 theme-surface flex flex-col justify-between gap-3.5"
@@ -269,7 +327,9 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
                     {isHi ? 'लाइव 3D स्मूदनेस चेक' : 'Hands-On 3D Smoothness Check'}
                   </h3>
                   <p className="text-[11px] text-gray-400 truncate">
-                    {isHi ? 'उंगली या माउस से ग्लास प्रिज़्म घुमाएँ' : 'Drag the 3D glass prism directly on your phone'}
+                    {isHi
+                      ? '6 लाइव 3D सीन्स — उंगली या माउस से घुमाएँ'
+                      : 'Drag & test 6 real-time animated WebGL 3D scenes'}
                   </p>
                 </div>
               </div>
@@ -280,41 +340,86 @@ export function ClientTestLab({ lang }: ClientTestLabProps) {
 
             <div className="mt-3 relative">
               <SmoothnessPrismCanvas
-                accent={activeAccent}
+                sceneId={sceneId}
+                autoSpin={autoSpin}
+                speedMultiplier={speedMultiplier}
                 onRotationChange={(x, y) => setAngles({ x, y })}
+                captureRef={captureFrameRef}
               />
               <span className="pointer-events-none absolute bottom-2 right-2.5 px-2 py-0.5 rounded-full bg-black/80 border border-white/15 text-[9.5px] font-mono text-gray-300">
                 {isHi ? `कोण: ${angles.x}° / ${angles.y}°` : `Tilt: ${angles.x}° / ${angles.y}°`}
               </span>
             </div>
+
+            {/* 3 Compact Utility Controls inside card: Auto-Spin, Speed (0.5x/1x/2x), Save Frame PNG */}
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                data-testid="smoothness-autospin-btn"
+                aria-pressed={autoSpin}
+                onClick={() => setAutoSpin((v) => !v)}
+                className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  autoSpin
+                    ? 'border-sky-400/60 bg-sky-500/15 text-sky-100'
+                    : 'border-white/12 bg-black/60 text-gray-300 hover:border-white/30'
+                }`}
+              >
+                {autoSpin ? (
+                  <Pause className="w-3 h-3 text-sky-300 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3 h-3 text-emerald-300 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isHi ? 'ऑटो-स्पिन' : 'Auto-Spin'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="smoothness-speed-btn"
+                onClick={() => setSpeedMultiplier((prev) => nextSpeedMultiplier(prev))}
+                className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-purple-400/50 bg-purple-500/15 hover:bg-purple-500/25 text-purple-100 transition-colors cursor-pointer whitespace-nowrap tabular-nums"
+              >
+                <Gauge className="w-3 h-3 text-purple-300 shrink-0" aria-hidden="true" />
+                <span>{speedMultiplier}x</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="smoothness-save-png-btn"
+                onClick={handleSaveFramePng}
+                className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Camera className="w-3 h-3 text-emerald-300 shrink-0" aria-hidden="true" />
+                <span>{isHi ? 'PNG सेव' : 'Save Frame'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">
             <div className="text-[11px] font-semibold text-gray-300">
-              {isHi ? 'लाइव एक्सेंट रंग चुनें:' : 'Switch Live Studio Accent:'}
+              {isHi ? '6 लाइव 3D सीन चुनें:' : 'Select Live 3D Scene (6 Sculptures):'}
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              {PRISM_ACCENTS.map((preset) => {
-                const active = activeAccent.id === preset.id;
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {SMOOTHNESS_SCENES.map((scene) => {
+                const active = sceneId === scene.id;
                 return (
                   <button
-                    key={preset.id}
+                    key={scene.id}
                     type="button"
-                    data-testid={`prism-accent-${preset.id}`}
+                    data-testid={`smoothness-scene-${scene.id}`}
                     aria-pressed={active}
-                    onClick={() => setActiveAccent(preset)}
+                    onClick={() => setSceneId(scene.id)}
                     className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'border-purple-400/70 bg-white/[0.08] text-white'
+                        ? 'border-sky-400/75 bg-white/[0.09] text-white shadow-[0_0_10px_rgba(56,189,248,0.22)]'
                         : 'border-white/12 bg-black/50 text-gray-300 hover:border-white/30'
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: preset.swatchHex }}
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: scene.swatchHex }}
                     />
-                    <span className="truncate">{isHi ? preset.labelHi : preset.labelEn}</span>
+                    <span className="truncate">{isHi ? scene.labelHi : scene.labelEn}</span>
                   </button>
                 );
               })}

@@ -47,6 +47,7 @@ test('CAMERA_ANGLE_PRESETS defines Front, Top, Hero 45°, and Auto Orbit', () =>
 });
 
 test('serializeSavedLook and parseSavedLook round-trip studio state cleanly', () => {
+  const sampleThumb = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   const raw = serializeSavedLook({
     modelId: 'quantum-dna',
     brandName: 'Verma Studio',
@@ -56,12 +57,24 @@ test('serializeSavedLook and parseSavedLook round-trip studio state cleanly', ()
     cameraPreset: 'hero-45',
     explodedPct: 40,
     savedAt: '2026-12-28',
+    thumbnailDataUrl: sampleThumb,
   });
   const parsed = parseSavedLook(raw);
   assert.ok(parsed);
   assert.equal(parsed.modelId, 'quantum-dna');
   assert.equal(parsed.brandName, 'Verma Studio');
   assert.equal(parsed.colorTempK, 7600);
+  assert.equal(parsed.thumbnailDataUrl, sampleThumb);
+
+  const sanitized = parseSavedLook(
+    JSON.stringify({
+      modelId: 'rr-crown',
+      thumbnailDataUrl: 'javascript:alert(1)',
+    })
+  );
+  assert.ok(sanitized);
+  assert.equal(sanitized.thumbnailDataUrl, undefined);
+
   assert.equal(parseSavedLook('invalid-json'), null);
 });
 

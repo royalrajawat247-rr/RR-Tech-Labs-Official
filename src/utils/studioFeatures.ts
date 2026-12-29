@@ -196,6 +196,7 @@ export interface SavedStudioLook {
   cameraPreset: CameraAnglePresetId;
   explodedPct: number;
   savedAt: string;
+  thumbnailDataUrl?: string;
 }
 
 export const STUDIO_SAVED_LOOK_KEY = 'rr-studio-saved-look-v1';
@@ -210,6 +211,11 @@ export function parseSavedLook(raw: string | null): SavedStudioLook | null {
   try {
     const parsed = JSON.parse(raw) as Partial<SavedStudioLook>;
     if (!parsed || typeof parsed.modelId !== 'string') return null;
+    const thumbnailDataUrl =
+      typeof parsed.thumbnailDataUrl === 'string' &&
+      parsed.thumbnailDataUrl.startsWith('data:image/')
+        ? parsed.thumbnailDataUrl
+        : undefined;
     return {
       modelId: parsed.modelId as StudioModelId,
       brandName: typeof parsed.brandName === 'string' ? parsed.brandName : '',
@@ -226,6 +232,7 @@ export function parseSavedLook(raw: string | null): SavedStudioLook | null {
           ? Math.min(100, Math.max(0, parsed.explodedPct))
           : 0,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
+      thumbnailDataUrl,
     };
   } catch {
     return null;

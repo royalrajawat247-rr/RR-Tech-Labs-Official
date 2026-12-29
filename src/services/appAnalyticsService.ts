@@ -1,59 +1,82 @@
 import {
-  collection,
-  doc,
-  getDoc,
-  increment,
-  limit,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import {
-  buildInitialMetricCreatePayload,
   createDefaultAnalyticsMap,
   FLAGSHIP_APP_IDS,
   isValidFlagshipAppId,
-  normalizeAppMetricDoc,
   type AppAnalyticsMap,
   type AppMetricField,
 } from '../utils/appAnalytics';
 import type { AppAnchorId } from '../utils/router';
+import {
+  DOWNLOAD_GROWTH_STORAGE_KEY,
+  parseDownloadGrowthEvents,
+  type DownloadGrowthEvent,
+} from '../utils/clientAnalyticsGrowth';
 
-const APP_METRICS_COLLECTION = 'appMetrics';
-const SESSION_VIEWS_STORAGE_KEY = 'rr-analytics-viewed-v1';
+const STORAGE_KEY_ANALYTICS = 'rr-client-analytics-v2';
+const STORAGE_KEY_MODEL_VIEWS = 'rr-model-views-v1';
+const STORAGE_KEY_OFFLINE_DOWNLOADS = 'rr-offline-downloads-v1';
+
+export function getStoredAnalyticsMap(): AppAnalyticsMap {
+  if (typeof window === 'undefined') return createDefaultAnalyticsMap();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_ANALYTICS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const next = createDefaultAnalyticsMap();
+      for (const id of FLAGSHIP_APP_IDS) {
+        if (parsed[id]) {
+          next[id] = {
+            appId: id,
+            downloads: Number(parsed[id].downloads) || 0,
+            views: Number(parsed[id].views) || 0,
+            shares: Number(parsed[id].shares) || 0,
+            slideInteractions: Number(parsed[id].slideInteractions) || 0,
+            updatedAtMs: Number(parsed[id].updatedAtMs) || Date.now(),
+          };
+        }
+      }
+      return next;
+    }
+  } catch {
+    // fallback
+  }
+  return createDefaultAnalyticsMap();
+}
+
+export function saveStoredAnalyticsMap(map: AppAnalyticsMap): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY_ANALYTICS, JSON.stringify(map));
+    window.dispatchEvent(new CustomEvent('rr-analytics-updated', { detail: map }));
+  } catch {
+    // ignore
+  }
+}
 
 export function subscribeAllAppMetrics(
   onData: (metrics: AppAnalyticsMap) => void,
-  onError?: (error: Error) => void
-): Unsubscribe {
-  const metricsQuery = query(collection(db, APP_METRICS_COLLECTION), limit(12));
+  _onError?: (error: Error) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  onData(getStoredAnalyticsMap());
 
-  return onSnapshot(
-    metricsQuery,
-    (snapshot) => {
-      const next = createDefaultAnalyticsMap();
-      for (const docSnap of snapshot.docs) {
-        const normalized = normalizeAppMetricDoc(docSnap.id, docSnap.data());
-        if (normalized) {
-          next[normalized.appId] = normalized;
-        }
-      }
-      onData(next);
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, APP_METRICS_COLLECTION);
-      } catch (wrappedError) {
-        if (onError && wrappedError instanceof Error) {
-          onError(wrappedError);
-        }
-      }
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === STORAGE_KEY_ANALYTICS) {
+      onData(getStoredAnalyticsMap());
     }
-  );
+  };
+
+  const handleCustom = () => {
+    onData(getStoredAnalyticsMap());
+  };
+
+  window.addEventListener('storage', handleStorage);
+  window.addEventListener('rr-analytics-updated', handleCustom as EventListener);
+
+  return () => {
+    window.removeEventListener('storage', handleStorage);
+    window.removeEventListener('rr-analytics-updated', handleCustom as EventListener);
+  };
 }
 
 export async function trackAppMetric(
@@ -61,44 +84,31 @@ export async function trackAppMetric(
   field: AppMetricField
 ): Promise<void> {
   if (!isValidFlagshipAppId(appId)) return;
+  const map = getStoredAnalyticsMap();
+  const current = map[appId] ?? {
+    appId,
+    downloads: 0,
+    views: 0,
+    shares: 0,
+    slideInteractions: 0,
+    updatedAtMs: null,
+  };
 
-  const docPath = `${APP_METRICS_COLLECTION}/${appId}`;
-  const docRef = doc(db, APP_METRICS_COLLECTION, appId);
-
-  try {
-    const snap = await getDoc(docRef);
-    if (!snap.exists()) {
-      const seedPayload = buildInitialMetricCreatePayload(appId, field);
-      await setDoc(docRef, {
-        ...seedPayload,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(docRef, {
-        [field]: increment(1),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error: unknown) {
-    try {
-      handleFirestoreError(error, OperationType.WRITE, docPath);
-    } catch {
-      return;
-    }
-  }
+  current[field] = (current[field] || 0) + 1;
+  current.updatedAtMs = Date.now();
+  map[appId] = current;
+  saveStoredAnalyticsMap(map);
 }
 
 export function trackSessionAppViews(appIds: readonly AppAnchorId[] = FLAGSHIP_APP_IDS): void {
   if (typeof window === 'undefined') return;
-
+  const viewedKey = 'rr-analytics-viewed-session-v1';
   let viewedSet = new Set<string>();
   try {
-    const raw = window.sessionStorage.getItem(SESSION_VIEWS_STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(viewedKey);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        viewedSet = new Set(parsed.filter((item): item is string => typeof item === 'string'));
-      }
+      if (Array.isArray(parsed)) viewedSet = new Set(parsed);
     }
   } catch {
     viewedSet = new Set();
@@ -115,15 +125,65 @@ export function trackSessionAppViews(appIds: readonly AppAnchorId[] = FLAGSHIP_A
   if (pending.length === 0) return;
 
   try {
-    window.sessionStorage.setItem(
-      SESSION_VIEWS_STORAGE_KEY,
-      JSON.stringify(Array.from(viewedSet))
-    );
-  } catch {
-    // Ignore storage quota errors in restricted frames
-  }
+    window.sessionStorage.setItem(viewedKey, JSON.stringify(Array.from(viewedSet)));
+  } catch {}
 
   for (const id of pending) {
     void trackAppMetric(id, 'views');
   }
+}
+
+export function getDownloadGrowthEvents(): DownloadGrowthEvent[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return parseDownloadGrowthEvents(window.localStorage.getItem(DOWNLOAD_GROWTH_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
+
+export function getOfflineDownloadCounts(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_OFFLINE_DOWNLOADS);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {};
+}
+
+export function trackOfflineDownload(appId: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const counts = getOfflineDownloadCounts();
+    counts[appId] = (counts[appId] || 0) + 1;
+    window.localStorage.setItem(STORAGE_KEY_OFFLINE_DOWNLOADS, JSON.stringify(counts));
+
+    const events = getDownloadGrowthEvents();
+    events.push({ appId, timestampMs: Date.now() });
+    window.localStorage.setItem(DOWNLOAD_GROWTH_STORAGE_KEY, JSON.stringify(events.slice(-250)));
+
+    window.dispatchEvent(new CustomEvent('rr-downloads-updated', { detail: counts }));
+    if (isValidFlagshipAppId(appId as AppAnchorId)) {
+      void trackAppMetric(appId as AppAnchorId, 'downloads');
+    }
+  } catch {}
+}
+
+export function getWebGLModelViewCounts(): Record<string, number> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_MODEL_VIEWS);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {};
+}
+
+export function trackWebGLModelView(modelId: string): void {
+  if (typeof window === 'undefined' || !modelId) return;
+  try {
+    const views = getWebGLModelViewCounts();
+    views[modelId] = (views[modelId] || 0) + 1;
+    window.localStorage.setItem(STORAGE_KEY_MODEL_VIEWS, JSON.stringify(views));
+    window.dispatchEvent(new CustomEvent('rr-modelviews-updated', { detail: views }));
+  } catch {}
 }

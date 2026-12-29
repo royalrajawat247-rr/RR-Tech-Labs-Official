@@ -10,7 +10,6 @@ export type EstimatorFeatureId =
 
 export interface EstimatorFeatureOption {
   id: EstimatorFeatureId;
-  priceInr: number;
   minDays: number;
   maxDays: number;
   labelEn: string;
@@ -22,7 +21,6 @@ export interface EstimatorFeatureOption {
 export const ESTIMATOR_FEATURES: readonly EstimatorFeatureOption[] = [
   {
     id: 'digital-card',
-    priceInr: 799,
     minDays: 1,
     maxDays: 2,
     labelEn: 'Digital Business Card',
@@ -32,17 +30,15 @@ export const ESTIMATOR_FEATURES: readonly EstimatorFeatureOption[] = [
   },
   {
     id: 'catalog-ratelist',
-    priceInr: 1500,
     minDays: 1,
     maxDays: 2,
     labelEn: 'Catalog / Rate-List',
     labelHi: 'कैटलॉग / रेट-लिस्ट',
-    hintEn: 'Item cards with ₹ prices & order flow',
-    hintHi: '₹ कीमतों के साथ आइटम कार्ड व ऑर्डर सुविधा',
+    hintEn: 'Product showcase cards & direct order flow',
+    hintHi: 'प्रोडक्ट शोकेस कार्ड व सीधा ऑर्डर फ्लो',
   },
   {
     id: 'inquiry-form',
-    priceInr: 800,
     minDays: 1,
     maxDays: 1,
     labelEn: 'Appointment / Inquiry Form',
@@ -52,7 +48,6 @@ export const ESTIMATOR_FEATURES: readonly EstimatorFeatureOption[] = [
   },
   {
     id: 'custom-tool',
-    priceInr: 1500,
     minDays: 1,
     maxDays: 2,
     labelEn: 'Custom Calculator / Tool',
@@ -62,7 +57,6 @@ export const ESTIMATOR_FEATURES: readonly EstimatorFeatureOption[] = [
   },
   {
     id: 'bilingual-switch',
-    priceInr: 400,
     minDays: 1,
     maxDays: 1,
     labelEn: 'EN + हिंदी Bilingual Switch',
@@ -72,51 +66,53 @@ export const ESTIMATOR_FEATURES: readonly EstimatorFeatureOption[] = [
   },
 ];
 
-export interface EstimateSummary {
+export interface ProjectScopeSummary {
   selectedOptions: EstimatorFeatureOption[];
-  totalInr: number;
+  selectedCount: number;
+  totalModules: number;
+  customIdea: string;
   minDays: number;
   maxDays: number;
   deliveryLabelEn: string;
   deliveryLabelHi: string;
 }
 
-export function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString('en-IN')}`;
-}
-
-export function calculateProjectEstimate(
-  selectedIds: readonly EstimatorFeatureId[]
-): EstimateSummary {
+export function calculateProjectScope(
+  selectedIds: readonly EstimatorFeatureId[],
+  customIdea = ''
+): ProjectScopeSummary {
   const uniqueSet = new Set(selectedIds);
   const selectedOptions = ESTIMATOR_FEATURES.filter((opt) => uniqueSet.has(opt.id));
+  const cleanIdea = customIdea.trim();
+  const totalModules = ESTIMATOR_FEATURES.length;
 
   if (selectedOptions.length === 0) {
     return {
       selectedOptions: [],
-      totalInr: 0,
+      selectedCount: 0,
+      totalModules,
+      customIdea: cleanIdea,
       minDays: 0,
       maxDays: 0,
-      deliveryLabelEn: 'Select at least 1 module',
-      deliveryLabelHi: 'कम से कम 1 मॉड्यूल चुनें',
+      deliveryLabelEn: cleanIdea ? '2 to 5 Days • Custom Quote' : 'Select modules or type idea',
+      deliveryLabelHi: cleanIdea ? '2 से 5 दिन • कस्टम कोट' : 'मॉड्यूल चुनें या आइडिया लिखें',
     };
   }
 
-  const totalInr = selectedOptions.reduce((sum, item) => sum + item.priceInr, 0);
   const rawMin = selectedOptions.reduce((sum, item) => sum + item.minDays, 0);
   const rawMax = selectedOptions.reduce((sum, item) => sum + item.maxDays, 0);
 
-  // Realistic studio delivery envelope clamped within 2 to 6 days when active
-  const minDays = Math.min(5, Math.max(2, rawMin));
-  const maxDays = Math.min(6, Math.max(minDays + (selectedOptions.length > 1 ? 1 : 0), rawMax));
+  const minDays = Math.min(4, Math.max(2, rawMin));
+  const maxDays = Math.min(5, Math.max(minDays + 1, rawMax));
 
-  const deliveryLabelEn = minDays === maxDays ? `${minDays} days` : `${minDays} to ${maxDays} days`;
-  const deliveryLabelHi =
-    minDays === maxDays ? `${minDays} दिन` : `${minDays} से ${maxDays} दिन`;
+  const deliveryLabelEn = `${minDays} to ${maxDays} Days • Custom Quote`;
+  const deliveryLabelHi = `${minDays} से ${maxDays} दिन • कस्टम कोट`;
 
   return {
     selectedOptions,
-    totalInr,
+    selectedCount: selectedOptions.length,
+    totalModules,
+    customIdea: cleanIdea,
     minDays,
     maxDays,
     deliveryLabelEn,
@@ -124,83 +120,150 @@ export function calculateProjectEstimate(
   };
 }
 
-export function buildEstimateMessage(
-  summary: EstimateSummary,
+export function buildScopeQuoteMessage(
+  summary: ProjectScopeSummary,
   lang: LanguageCode
 ): string {
   const isHi = lang === 'hi';
-  if (summary.selectedOptions.length === 0) {
+  if (summary.selectedOptions.length === 0 && !summary.customIdea) {
     return isHi
-      ? 'नमस्ते RR Tech Labs! मुझे अपनी वेबसाइट / वेब-ऐप का एस्टीमेट चाहिए।'
-      : 'Hi RR Tech Labs! I would like a custom website / web-app estimate.';
+      ? `नमस्ते RR Tech Labs! मुझे अपने कस्टम वेब प्रोजेक्ट का कोटेशन चाहिए।\nआधिकारिक WhatsApp चैनल: ${WHATSAPP_CHANNEL_URL}`
+      : `Hi RR Tech Labs! I would like to request a custom quote for my website / web-app.\nOfficial Channel: ${WHATSAPP_CHANNEL_URL}`;
   }
 
   const lines = summary.selectedOptions.map(
-    (opt) => `- ${isHi ? opt.labelHi : opt.labelEn} (${formatInr(opt.priceInr)})`
+    (opt) => `- ${isHi ? opt.labelHi : opt.labelEn}`
   );
-  const totalStr = formatInr(summary.totalInr);
   const daysStr = isHi ? summary.deliveryLabelHi : summary.deliveryLabelEn;
+  const ideaLine = summary.customIdea
+    ? isHi
+      ? `\n\nमेरा कस्टम आइडिया:\n"${summary.customIdea}"`
+      : `\n\nCustom Idea:\n"${summary.customIdea}"`
+    : '';
 
-  return isHi
-    ? `नमस्ते RR Tech Labs!\n\nमैंने आपके लाइव प्रोजेक्ट एस्टीमेटर से यह प्लान चुना है:\n${lines.join('\n')}\n\nअनुमानित कुल राशि: ${totalStr}\nअनुमानित डिलीवरी: ${daysStr}\n\nकृपया आगे की प्रक्रिया बताएं।\nआधिकारिक WhatsApp चैनल: ${WHATSAPP_CHANNEL_URL}`
-    : `Hi RR Tech Labs!\n\nHere is my selected estimate from your Live Project Cost Estimator:\n${lines.join('\n')}\n\nEstimated Total: ${totalStr}\nEstimated Delivery: ${daysStr}\n\nPlease share the next steps to get started.\nOfficial Channel: ${WHATSAPP_CHANNEL_URL}`;
+  if (isHi) {
+    const modBlock =
+      lines.length > 0
+        ? `चुने गए मॉड्यूल (${summary.selectedCount}/${summary.totalModules}):\n${lines.join('\n')}`
+        : 'चुने गए मॉड्यूल: 0';
+    return `नमस्ते RR Tech Labs!\n\nमैंने कस्टम प्रोजेक्ट स्कोप बिल्डर से यह आवश्यकता तैयार की है:\n${modBlock}${ideaLine}\n\nअनुमानित समय: ${daysStr}\nकृपया कस्टम कोटेशन व आगे की प्रक्रिया साझा करें।\nआधिकारिक WhatsApp चैनल: ${WHATSAPP_CHANNEL_URL}`;
+  }
+
+  const modBlock =
+    lines.length > 0
+      ? `Selected Modules (${summary.selectedCount}/${summary.totalModules}):\n${lines.join('\n')}`
+      : 'Selected Modules: Custom Brief';
+  return `Hi RR Tech Labs!\n\nHere is my project scope from the Custom Project Scope Builder:\n${modBlock}${ideaLine}\n\nTurnaround: ${daysStr}\nPlease share a custom quote and next steps.\nOfficial Channel: ${WHATSAPP_CHANNEL_URL}`;
 }
 
-export function buildEstimateWhatsAppUrl(
-  summary: EstimateSummary,
+export function buildScopeWhatsAppUrl(
+  summary: ProjectScopeSummary,
   lang: LanguageCode
 ): string {
-  const text = buildEstimateMessage(summary, lang);
+  const text = buildScopeQuoteMessage(summary, lang);
   return 'https://wa.me/?text=' + encodeURIComponent(text);
 }
 
-export function buildEstimateMailtoUrl(
-  summary: EstimateSummary,
+export function buildScopeMailtoUrl(
+  summary: ProjectScopeSummary,
   lang: LanguageCode,
   recipient = SUPPORT_EMAIL
 ): string {
-  const totalStr = formatInr(summary.totalInr);
+  const countLabel =
+    summary.selectedCount > 0
+      ? `${summary.selectedCount}/${summary.totalModules}`
+      : 'Custom Idea';
   const subject = encodeURIComponent(
     lang === 'hi'
-      ? `[RR Tech Labs एस्टीमेट] ${totalStr} • कस्टम वेब प्रोजेक्ट`
-      : `[RR Tech Labs Estimate] ${totalStr} • Custom Web Project`
+      ? `[RR Tech Labs कस्टम कोट] ${countLabel} मॉड्यूल • कस्टम प्रोजेक्ट`
+      : `[RR Tech Labs Custom Quote] ${countLabel} Modules • Custom Project`
   );
-  const body = encodeURIComponent(buildEstimateMessage(summary, lang));
+  const body = encodeURIComponent(buildScopeQuoteMessage(summary, lang));
   return `mailto:${recipient}?subject=${subject}&body=${body}`;
 }
 
-export interface PrismAccentPreset {
-  id: 'cyan-violet' | 'emerald-gold' | 'amber-rose';
+export type SmoothnessSceneId =
+  | 'flagship-phone'
+  | 'nfc-card'
+  | 'pos-printer'
+  | 'studio-laptop'
+  | 'counter-qr'
+  | 'smart-kiosk';
+
+export interface SmoothnessSceneSpec {
+  id: SmoothnessSceneId;
   labelEn: string;
   labelHi: string;
-  primaryRgb: string;
-  secondaryRgb: string;
   swatchHex: string;
+  bgPrimaryHex: string;
+  bgSecondaryHex: string;
+  bgAccentHex: string;
 }
 
-export const PRISM_ACCENTS: readonly PrismAccentPreset[] = [
+export const SMOOTHNESS_SCENES: readonly SmoothnessSceneSpec[] = [
   {
-    id: 'cyan-violet',
-    labelEn: 'Cyan Glow',
-    labelHi: 'सियान ग्लो',
-    primaryRgb: '56, 189, 248',
-    secondaryRgb: '192, 132, 252',
+    id: 'flagship-phone',
+    labelEn: 'Flagship Phone UI',
+    labelHi: 'फ्लैगशिप फोन यूआई',
     swatchHex: '#38BDF8',
+    bgPrimaryHex: '#38BDF8',
+    bgSecondaryHex: '#C084FC',
+    bgAccentHex: '#FB923C',
   },
   {
-    id: 'emerald-gold',
-    labelEn: 'Emerald Mint',
-    labelHi: 'एमराल्ड मिंट',
-    primaryRgb: '52, 211, 153',
-    secondaryRgb: '251, 146, 60',
+    id: 'nfc-card',
+    labelEn: 'NFC Smart Card',
+    labelHi: 'एनएफसी स्मार्ट कार्ड',
     swatchHex: '#34D399',
+    bgPrimaryHex: '#34D399',
+    bgSecondaryHex: '#38BDF8',
+    bgAccentHex: '#C084FC',
   },
   {
-    id: 'amber-rose',
-    labelEn: 'Sunset Violet',
-    labelHi: 'सनसेट वॉयलेट',
-    primaryRgb: '251, 146, 60',
-    secondaryRgb: '192, 132, 252',
+    id: 'pos-printer',
+    labelEn: 'POS Billing Unit',
+    labelHi: 'POS बिलिंग यूनिट',
     swatchHex: '#FB923C',
+    bgPrimaryHex: '#FB923C',
+    bgSecondaryHex: '#38BDF8',
+    bgAccentHex: '#C084FC',
+  },
+  {
+    id: 'studio-laptop',
+    labelEn: 'Studio Laptop View',
+    labelHi: 'स्टूडियो लैपटॉप व्यू',
+    swatchHex: '#C084FC',
+    bgPrimaryHex: '#C084FC',
+    bgSecondaryHex: '#FB923C',
+    bgAccentHex: '#34D399',
+  },
+  {
+    id: 'counter-qr',
+    labelEn: 'Counter QR Stand',
+    labelHi: 'काउंटर QR स्टैंड',
+    swatchHex: '#38BDF8',
+    bgPrimaryHex: '#38BDF8',
+    bgSecondaryHex: '#34D399',
+    bgAccentHex: '#C084FC',
+  },
+  {
+    id: 'smart-kiosk',
+    labelEn: 'Smart Kiosk Display',
+    labelHi: 'स्मार्ट कियोस्क डिस्प्ले',
+    swatchHex: '#34D399',
+    bgPrimaryHex: '#34D399',
+    bgSecondaryHex: '#FB923C',
+    bgAccentHex: '#38BDF8',
   },
 ];
+
+export type SpeedMultiplier = 0.5 | 1 | 2;
+
+export const SPEED_MULTIPLIERS: readonly SpeedMultiplier[] = [0.5, 1, 2];
+
+export function nextSpeedMultiplier(current: SpeedMultiplier): SpeedMultiplier {
+  const idx = SPEED_MULTIPLIERS.indexOf(current);
+  if (idx === -1) return 1;
+  return SPEED_MULTIPLIERS[(idx + 1) % SPEED_MULTIPLIERS.length];
+}
+

@@ -34,6 +34,7 @@ import {
 import {
   addOrbitTrailSample,
   applyStudioMaterialFinish,
+  captureCanvasThumbnailDataUrl,
   clearOrbitTrail,
   computeObjectGeometryStats,
   createBrandEmbossPlaque,
@@ -89,7 +90,8 @@ import {
   REST_TILT_PARALLAX,
   type TiltParallaxState,
 } from '../utils/tiltParallax';
-import { StudioFeatureDrawer } from './StudioFeatureDrawer';
+import { StudioRequirementCard } from './StudioRequirementCard';
+import { trackWebGLModelView } from '../services/appAnalyticsService';
 
 const STUDIO_MIN_DISTANCE = 2.0;
 const STUDIO_MAX_DISTANCE = 11.0;
@@ -109,6 +111,7 @@ type StudioEngine = 'gallery' | 'threejs' | 'model-viewer';
 type ModelViewerDomElement = HTMLElement & {
   canActivateAR?: boolean;
   activateAR?: () => Promise<void> | void;
+  arStatus?: 'not-presenting' | 'session-started' | 'object-placed' | 'failed';
 };
 
 export function ModelStudioView({
@@ -121,6 +124,8 @@ export function ModelStudioView({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modelViewerRef = useRef<ModelViewerDomElement | null>(null);
   const pendingArLaunchRef = useRef<boolean>(false);
+  const isActivatingArRef = useRef<boolean>(false);
+  const isArActiveRef = useRef<boolean>(false);
 
   const [engine, setEngine] = useState<StudioEngine>('threejs');
   const [selectedModel, setSelectedModel] = useState<StudioModelId>('rr-crown');
@@ -153,8 +158,8 @@ export function ModelStudioView({
   const [liveFps, setLiveFps] = useState<number>(60);
   const [geoStats, setGeoStats] = useState<GeometryTelemetry>({ vertices: 0, triangles: 0 });
 
-  // 4-Tab Studio Drawer states
-  const [drawerTab, setDrawerTab] = useState<StudioDrawerTabId>('brand');
+  // 3-Tab Studio Drawer states (Brand & Save Look controls stay permanently visible above)
+  const [drawerTab, setDrawerTab] = useState<StudioDrawerTabId>('look');
   const [brandName, setBrandName] = useState<string>('');
   const [logoStickerName, setLogoStickerName] = useState<string | null>(null);
   const [savedLook, setSavedLook] = useState<SavedStudioLook | null>(() => {
@@ -292,13 +297,17 @@ export function ModelStudioView({
     refs.scene.background = new THREE.Color(getStageHex(visualTheme));
   }, [lightingId, visualTheme, colorTempK, keyLightDeg]);
 
-  // Sync wireframe & PBR material finish across active model
+  // Sync wireframe & keep built-in showcase models in their crisp multi-color original finish
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs?.activeRoot) return;
-    applyStudioMaterialFinish(refs.activeRoot, finishId, wireframe);
+    applyStudioMaterialFinish(
+      refs.activeRoot,
+      uploadedFileName ? finishRef.current : 'original',
+      wireframe
+    );
     refs.renderCurrentFrame();
-  }, [finishId, wireframe, selectedModel, uploadedFileName]);
+  }, [wireframe, selectedModel, uploadedFileName, finishId]);
 
   // Sync Brand Name 3D Emboss Plaque
   useEffect(() => {
@@ -330,7 +339,7 @@ export function ModelStudioView({
       const second = buildStudioModel(compareModelId, refs.isSoftwareGl);
       second.position.y = 0.35;
       second.visible = false;
-      applyStudioMaterialFinish(second, finishRef.current, wireframeRef.current);
+      applyStudioMaterialFinish(second, 'original', wireframeRef.current);
       refs.scene.add(second);
       refs.secondaryRoot = second;
     }
@@ -783,8 +792,13 @@ export function ModelStudioView({
     };
   }, []);
 
-  const selectStudioModel = (modelId: StudioModelId, overrideFinish?: MaterialFinishId) => {
+  useEffect(() => {
+    trackWebGLModelView('rr-crown');
+  }, []);
+
+  const selectStudioModel = (modelId: StudioModelId) => {
     setSelectedModel(modelId);
+    trackWebGLModelView(modelId);
     setUploadedFileName(null);
     setLoadStatus({ state: 'idle' });
     setZoomScale(1.0);
@@ -800,7 +814,7 @@ export function ModelStudioView({
     const nextGroup = buildStudioModel(modelId, refs.isSoftwareGl);
     nextGroup.position.y = 0.35;
     prepareExplodeTargets(nextGroup);
-    applyStudioMaterialFinish(nextGroup, overrideFinish ?? finishRef.current, wireframeRef.current);
+    applyStudioMaterialFinish(nextGroup, 'original', wireframeRef.current);
 
     const nextCloud = createScatterCloud(nextGroup);
     nextGroup.add(nextCloud.points);
@@ -983,18 +997,47 @@ export function ModelStudioView({
 
   const modelViewerSrc = uploadedGlbUrl || generatedGlbUrl || undefined;
 
-  const tryActivateAr = () => {
+  const tryActivateAr = async () => {
     const mv = modelViewerRef.current;
     if (!mv) return;
+
+    // Check if an AR session is already active or in progress
+    const currentStatus = (mv as ModelViewerDomElement).arStatus;
+    if (
+      isActivatingArRef.current ||
+      isArActiveRef.current ||
+      (currentStatus && currentStatus !== 'not-presenting')
+    ) {
+      pendingArLaunchRef.current = false;
+      return;
+    }
+
     if (mv.canActivateAR && typeof mv.activateAR === 'function') {
       pendingArLaunchRef.current = false;
+      isActivatingArRef.current = true;
       setLoadStatus({ state: 'idle' });
-      Promise.resolve(mv.activateAR()).catch((err) => {
+
+      try {
+        await Promise.resolve(mv.activateAR());
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err || '');
+        if (
+          errMsg.includes('immersive XRSession') ||
+          errMsg.includes('already an active') ||
+          errMsg.includes('InvalidStateError')
+        ) {
+          // Benign duplicate session transition; keep state clean
+          return;
+        }
         setLoadStatus({
           state: 'error',
-          message: `${err?.message || 'AR Session not supported'}. ${copy.studio.arDesktopHint}`,
+          message: `${errMsg || 'AR Session not supported'}. ${copy.studio.arDesktopHint}`,
         });
-      });
+      } finally {
+        window.setTimeout(() => {
+          isActivatingArRef.current = false;
+        }, 800);
+      }
     } else if (pendingArLaunchRef.current) {
       pendingArLaunchRef.current = false;
       setLoadStatus({
@@ -1006,19 +1049,51 @@ export function ModelStudioView({
 
   useEffect(() => {
     const mv = modelViewerRef.current;
-    if (engine !== 'model-viewer' || !mv) return;
+    if (engine !== 'model-viewer' || !mv) {
+      pendingArLaunchRef.current = false;
+      isActivatingArRef.current = false;
+      return;
+    }
+
     const onLoad = () => {
       if (pendingArLaunchRef.current) {
         tryActivateAr();
       }
     };
+
+    const onArStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ status: string }>).detail;
+      const status = detail?.status || (mv as ModelViewerDomElement).arStatus;
+      if (status === 'session-started' || status === 'object-placed') {
+        isArActiveRef.current = true;
+        isActivatingArRef.current = false;
+      } else if (status === 'not-presenting' || status === 'failed') {
+        isArActiveRef.current = false;
+        isActivatingArRef.current = false;
+      }
+    };
+
     mv.addEventListener('load', onLoad);
+    mv.addEventListener('ar-status', onArStatus);
     return () => {
       mv.removeEventListener('load', onLoad);
+      mv.removeEventListener('ar-status', onArStatus);
+      isActivatingArRef.current = false;
+      isArActiveRef.current = false;
     };
   }, [engine, modelViewerSrc]);
 
   const handleLaunchWebXrAr = () => {
+    const mv = modelViewerRef.current;
+    const currentStatus = (mv as ModelViewerDomElement | null)?.arStatus;
+    if (
+      isActivatingArRef.current ||
+      isArActiveRef.current ||
+      (currentStatus && currentStatus !== 'not-presenting')
+    ) {
+      return;
+    }
+
     pendingArLaunchRef.current = true;
     setLoadStatus({
       state: 'loading',
@@ -1029,7 +1104,7 @@ export function ModelStudioView({
     } else if (modelViewerSrc) {
       window.setTimeout(() => {
         tryActivateAr();
-      }, 60);
+      }, 80);
     }
   };
 
@@ -1194,6 +1269,13 @@ export function ModelStudioView({
 
   // #20 Save & Load My 3D Look
   const handleSaveLook = () => {
+    const refs = sceneRefs.current;
+    let thumbnailDataUrl: string | undefined;
+    if (refs) {
+      refs.renderCurrentFrame();
+      thumbnailDataUrl = captureCanvasThumbnailDataUrl(refs.renderer.domElement, 144, 90);
+    }
+
     const nextLook: SavedStudioLook = {
       modelId: selectedModel,
       brandName,
@@ -1203,6 +1285,7 @@ export function ModelStudioView({
       cameraPreset,
       explodedPct,
       savedAt: new Date().toISOString(),
+      thumbnailDataUrl,
     };
     try {
       localStorage.setItem(STUDIO_SAVED_LOOK_KEY, serializeSavedLook(nextLook));
@@ -1224,7 +1307,7 @@ export function ModelStudioView({
     setKeyLightDeg(savedLook.keyLightDeg);
     setExplodedPct(savedLook.explodedPct);
     handleSelectCameraPreset(savedLook.cameraPreset);
-    selectStudioModel(savedLook.modelId, savedLook.finishId);
+    selectStudioModel(savedLook.modelId);
     setSaveToast(lang === 'hi' ? 'सेव किया हुआ लुक लागू हो गया!' : 'Saved 3D Look loaded!');
     window.setTimeout(() => setSaveToast(null), 2200);
   };
@@ -1244,8 +1327,8 @@ export function ModelStudioView({
     if (!devOrient) {
       setGyroStatus(
         lang === 'hi'
-          ? 'जायरो सेंसर उपलब्ध नहीं — ऊपर Key Light Dial घुमाएं।'
-          : 'Gyro sensor inactive here — rotate Key Light Dial above.'
+          ? 'जायरो सेंसर उपलब्ध नहीं — 3D मॉडल घुमाकर रिफ्लेक्शन देखें।'
+          : 'Gyro sensor inactive here — drag 3D canvas to inspect reflections.'
       );
       return;
     }
@@ -1878,6 +1961,20 @@ export function ModelStudioView({
                 <button
                   slot="ar-button"
                   type="button"
+                  onClick={(e) => {
+                    const mv = modelViewerRef.current;
+                    const currentStatus = (mv as ModelViewerDomElement | null)?.arStatus;
+                    if (
+                      isActivatingArRef.current ||
+                      isArActiveRef.current ||
+                      (currentStatus && currentStatus !== 'not-presenting')
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      return;
+                    }
+                    isActivatingArRef.current = true;
+                  }}
                   className="absolute top-4 right-4 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-lg cursor-pointer"
                 >
                   <ScanEye className="w-4 h-4" aria-hidden="true" />
@@ -2089,62 +2186,8 @@ export function ModelStudioView({
         )}
       </div>
 
-      {/* Clean 4-Tab Smoked-Glass Pro Studio Drawer Directly Below Rotation Speed */}
-      {engine === 'threejs' && (
-        <StudioFeatureDrawer
-          lang={lang}
-          activeTab={drawerTab}
-          onChangeTab={setDrawerTab}
-          brandName={brandName}
-          onChangeBrandName={setBrandName}
-          logoStickerName={logoStickerName}
-          onUploadLogoSticker={handleUploadLogoSticker}
-          onClearLogoSticker={handleClearLogoSticker}
-          savedLook={savedLook}
-          saveToast={saveToast}
-          onSaveLook={handleSaveLook}
-          onLoadSavedLook={handleLoadSavedLook}
-          finishId={finishId}
-          onChangeFinish={setFinishId}
-          colorTempK={colorTempK}
-          onChangeColorTempK={setColorTempK}
-          keyLightDeg={keyLightDeg}
-          onChangeKeyLightDeg={setKeyLightDeg}
-          gyroEnabled={gyroEnabled}
-          gyroStatus={gyroStatus}
-          onToggleGyro={handleToggleGyro}
-          explodedPct={explodedPct}
-          onChangeExplodedPct={setExplodedPct}
-          cameraPreset={cameraPreset}
-          onSelectCameraPreset={handleSelectCameraPreset}
-          voicePulse={voicePulse}
-          voiceStatus={voiceStatus}
-          onToggleVoicePulse={handleToggleVoicePulse}
-          splitCompare={splitCompare}
-          splitRatio={splitRatio}
-          onToggleSplitCompare={() => setSplitCompare((v) => !v)}
-          onChangeSplitRatio={setSplitRatio}
-          dispersed={dispersed}
-          onToggleDispersed={() => setDispersed((v) => !v)}
-          orbitTrailMode={orbitTrailMode}
-          orbitTrailCount={orbitTrailCount}
-          onToggleOrbitTrail={() => setOrbitTrailMode((v) => !v)}
-          onClearOrbitTrail={handleClearOrbitTrail}
-          compareModels={compareModels}
-          compareModelId={compareModelId}
-          onToggleCompareModels={() => setCompareModels((v) => !v)}
-          onChangeCompareModelId={setCompareModelId}
-          onSavePngSnapshot={handleSavePngSnapshot}
-          isRecordingVideo={isRecordingVideo}
-          videoProgress={videoProgress}
-          videoStatus={videoStatus}
-          onRecordVideo={handleRecordVideo}
-          embedCopied={embedCopied}
-          onCopyEmbedSnippet={handleCopyEmbedSnippet}
-          onUseLookInProject={handleUseLookInProject}
-          activeModelName={activeMeta.name}
-        />
-      )}
+      {/* 1-Minute Project Requirement Card */}
+      <StudioRequirementCard lang={lang} activeModelName={activeMeta.name} />
     </section>
   );
 }

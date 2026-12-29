@@ -218,8 +218,8 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               Digital-first software studio building lightweight mobile utilities, offline-first PWAs, and interactive 3D WebGL websites. Engineered for absolute data privacy and lightning-fast local execution.
             </p>
 
-            {/* Action Buttons + Official Brand Social & Support Pills */}
-            <div className="mt-5 flex flex-wrap items-center gap-2.5 max-w-full">
+            {/* Action Button + Single Official Brand Social & Support Stack (below Explore Apps -> above ID Card) */}
+            <div className="mt-5 flex flex-col items-start gap-3 w-full max-w-full">
               <button
                 type="button"
                 onClick={() => {
@@ -232,7 +232,11 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
 
-              <div className="flex flex-wrap items-center gap-2 max-w-full">
+              <nav
+                aria-label="Official contact and social links"
+                data-testid="about-hero-social-links"
+                className="flex flex-wrap items-center gap-2 max-w-full"
+              >
                 <span className="inline-flex items-center gap-1 max-w-full">
                   <a
                     href={INSTAGRAM_URL}
@@ -291,7 +295,7 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
                   <GmailBrandIcon size={18} />
                   <span>Direct Support: {SUPPORT_EMAIL}</span>
                 </a>
-              </div>
+              </nav>
             </div>
           </div>
 

@@ -256,7 +256,7 @@ export default function App() {
         </div>
       </main>
 
-      <Footer copy={copy} onOpenShareModal={() => setIsShareModalOpen(true)} />
+      <Footer copy={copy} />
 
       <BottomDock activeRoute={targetRoute} onNavigate={navigate} copy={copy} />
 

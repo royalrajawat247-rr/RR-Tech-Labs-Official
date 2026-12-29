@@ -7,6 +7,50 @@ export interface GeometryTelemetry {
 }
 
 /**
+ * Downsamples a live WebGL canvas into a compact JPEG data URL for saved-look thumbnails.
+ */
+export function captureCanvasThumbnailDataUrl(
+  sourceCanvas: HTMLCanvasElement | null | undefined,
+  width = 144,
+  height = 90
+): string | undefined {
+  if (!sourceCanvas || sourceCanvas.width === 0 || sourceCanvas.height === 0) {
+    return undefined;
+  }
+  try {
+    const thumbCanvas = document.createElement('canvas');
+    thumbCanvas.width = width;
+    thumbCanvas.height = height;
+    const ctx = thumbCanvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, width, height);
+
+    const srcRatio = sourceCanvas.width / sourceCanvas.height;
+    const dstRatio = width / height;
+    let drawW = width;
+    let drawH = height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (srcRatio > dstRatio) {
+      drawW = height * srcRatio;
+      offsetX = (width - drawW) / 2;
+    } else {
+      drawH = width / srcRatio;
+      offsetY = (height - drawH) / 2;
+    }
+
+    ctx.drawImage(sourceCanvas, offsetX, offsetY, drawW, drawH);
+    const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.82);
+    return dataUrl.startsWith('data:image/') ? dataUrl : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Counts real vertices and triangles directly from active Three.js meshes
  * (including InstancedMesh instance multipliers), skipping temporary HUD overlays.
  */

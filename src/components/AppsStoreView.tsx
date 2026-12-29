@@ -26,6 +26,8 @@ import { AppIcon3D } from './AppIcons';
 import { AppFeatureCarousel } from './AppFeatureCarousel';
 import { LiquidWaveButton, type LiquidWaveState } from './LiquidWaveButton';
 import { GooeyLiquidButton } from './GooeyLiquidButton';
+import { ClientAnalyticsDashboard } from './ClientAnalyticsDashboard';
+import { trackOfflineDownload } from '../services/appAnalyticsService';
 
 interface AppsStoreViewProps {
   initialAnchor: AppAnchorId | null;
@@ -129,6 +131,7 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
         document.body.removeChild(a);
         window.setTimeout(() => URL.revokeObjectURL(dlUrl), 1200);
 
+        trackOfflineDownload(installApp.id);
         setInstallWaveState('done');
         installResetRef.current = window.setTimeout(() => {
           setInstallWaveState('idle');
@@ -524,6 +527,8 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
         onClose={() => setDirectoryOpen(false)}
         lang={lang}
       />
+
+      <ClientAnalyticsDashboard lang={lang} />
     </section>
   );
 }

@@ -11,12 +11,12 @@ import {
   sortAppIdsByMetric,
 } from './appAnalytics';
 
-test('validates flagship appIds strictly matching app1-app8 pattern', () => {
+test('validates flagship appIds strictly matching app1-app12 pattern', () => {
   assert.equal(isValidFlagshipAppId('app1'), true);
   assert.equal(isValidFlagshipAppId('app4'), true);
-  assert.equal(isValidFlagshipAppId('app5'), true);
-  assert.equal(isValidFlagshipAppId('app8'), true);
-  assert.equal(isValidFlagshipAppId('app9'), false);
+  assert.equal(isValidFlagshipAppId('app9'), true);
+  assert.equal(isValidFlagshipAppId('app12'), true);
+  assert.equal(isValidFlagshipAppId('app13'), false);
   assert.equal(isValidFlagshipAppId('malicious_id'), false);
 });
 
@@ -29,10 +29,10 @@ test('builds bounded initial metric payload conforming to blueprint schema', () 
     shares: 0,
     slideInteractions: 0,
   });
-  assert.throws(() => buildInitialMetricCreatePayload('app9' as any, 'views'));
+  assert.throws(() => buildInitialMetricCreatePayload('app13' as any, 'views'));
 });
 
-test('normalizes raw Firestore metric documents and sanitizes invalid counts', () => {
+test('normalizes raw metric documents and sanitizes invalid counts', () => {
   const normalized = normalizeAppMetricDoc('app3', {
     appId: 'app3',
     downloads: 14,

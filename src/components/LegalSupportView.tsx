@@ -19,20 +19,7 @@ import {
   type SupportFormErrors,
   type SupportFormInput,
 } from '../utils/supportForm';
-import {
-  INSTAGRAM_HANDLE,
-  INSTAGRAM_URL,
-  SUPPORT_EMAIL,
-  TELEGRAM_URL,
-  WHATSAPP_CHANNEL_URL,
-} from '../data/verifiedApps';
-import { CopyInstagramButton } from './CopyInstagramButton';
-import {
-  GmailBrandIcon,
-  InstagramBrandIcon,
-  TelegramBrandIcon,
-  WhatsAppBrandIcon,
-} from './SocialBrandIcons';
+import { GmailBrandIcon } from './SocialBrandIcons';
 
 type LegalTab = 'privacy' | 'terms' | 'faq' | 'support';
 
@@ -174,59 +161,6 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
               <FileCheck className="w-3.5 h-3.5 text-purple-300 shrink-0" aria-hidden="true" />
               <span className="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">Store Policy Ready</span>
             </div>
-          </div>
-
-          {/* Bottom Full-Width Pill inside the card */}
-          <a
-            href={`mailto:${SUPPORT_EMAIL}`}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-purple-600/35 via-indigo-600/30 to-amber-500/35 hover:from-purple-600/50 hover:to-amber-500/50 border border-purple-400/40 hover:border-amber-400/60 text-white text-xs sm:text-sm font-semibold transition-all shadow-[0_0_16px_rgba(168,85,247,0.22)] active:scale-[0.99] cursor-pointer"
-          >
-            <GmailBrandIcon size={18} />
-            <span className="break-all">Direct Support: {SUPPORT_EMAIL}</span>
-          </a>
-
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs max-w-full">
-            <span className="inline-flex items-center gap-1 max-w-full">
-              <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-pink-400/35 bg-[rgba(10,10,15,0.78)] hover:border-pink-400 text-pink-100 [overflow-wrap:anywhere]"
-              >
-                <InstagramBrandIcon size={16} />
-                <span>Follow • @{INSTAGRAM_HANDLE}</span>
-                <span className="px-2 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-[10px] font-bold text-pink-200 shrink-0">
-                  Follow
-                </span>
-              </a>
-              <CopyInstagramButton compact />
-            </span>
-            <a
-              href={TELEGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="RR Free Tech & AI Tools — Telegram Channel"
-              className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-sky-400/35 bg-[rgba(10,10,15,0.78)] hover:border-sky-400 text-sky-100 [overflow-wrap:anywhere]"
-            >
-              <TelegramBrandIcon size={16} />
-              <span>Join • RR Free Tech &amp; AI Tools</span>
-              <span className="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 shrink-0">
-                Join
-              </span>
-            </a>
-            <a
-              href={WHATSAPP_CHANNEL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="WhatsApp Channel"
-              className="inline-flex items-center gap-2 max-w-full pl-2.5 pr-1.5 py-1 rounded-full border border-emerald-400/40 bg-[rgba(10,10,15,0.78)] hover:border-emerald-300 text-emerald-100 [overflow-wrap:anywhere]"
-            >
-              <WhatsAppBrandIcon size={16} />
-              <span>Join • WhatsApp Channel</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[10px] font-bold text-emerald-200 shrink-0">
-                Join
-              </span>
-            </a>
           </div>
         </div>
       </div>

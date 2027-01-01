@@ -180,20 +180,21 @@ export function GooeyLiquidButton(props: GooeyLiquidButtonProps) {
     </>
   );
 
-  if (typeof props.href === 'string') {
+  if ('href' in props && typeof props.href === 'string') {
+    const linkProps = props as GooeyLinkProps;
     return (
       <a
         ref={(node) => {
           ref.current = node;
         }}
-        href={props.href}
-        target={props.target}
-        rel={props.rel}
+        href={linkProps.href}
+        target={linkProps.target}
+        rel={linkProps.rel}
         data-testid={testId}
         data-pressing={pressing ? 'true' : 'false'}
         aria-label={ariaLabel}
         title={title}
-        onClick={props.onClick}
+        onClick={linkProps.onClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={release}
@@ -207,18 +208,19 @@ export function GooeyLiquidButton(props: GooeyLiquidButtonProps) {
     );
   }
 
+  const actionProps = props as GooeyActionProps;
   return (
     <button
       ref={(node) => {
         ref.current = node;
       }}
-      type={props.type ?? 'button'}
-      disabled={props.disabled}
+      type={actionProps.type ?? 'button'}
+      disabled={actionProps.disabled}
       data-testid={testId}
       data-pressing={pressing ? 'true' : 'false'}
       aria-label={ariaLabel}
       title={title}
-      onClick={props.onClick}
+      onClick={actionProps.onClick}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={release}

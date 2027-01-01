@@ -23,6 +23,7 @@ import { shareContent } from '../utils/share';
 import { trackGAEvent } from '../utils/analytics';
 import { AppDirectoryModal } from './AppDirectoryModal';
 import { AppIcon3D } from './AppIcons';
+import { PhotoThumbIcon } from './PhotoThumbIcon';
 import { AppFeatureCarousel } from './AppFeatureCarousel';
 import { LiquidWaveButton, type LiquidWaveState } from './LiquidWaveButton';
 import { GooeyLiquidButton } from './GooeyLiquidButton';
@@ -154,15 +155,21 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
       {/* Header Row with SEO-first title + "by RR Tech Labs" subtitle + Liquid Wave Download Button */}
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1
-            id="apps-store-heading"
-            className="font-display text-[22px] sm:text-3xl font-bold tracking-tight rr-gradient-text"
-          >
-            {isHi ? 'हमारे ऐप्स और स्टोर' : 'Our Apps & Store'}
-          </h1>
-          <p className="text-[11px] font-medium text-purple-400 mt-0.5">
-            by RR Tech Labs
-          </p>
+          <div className="flex items-center gap-2.5">
+            <PhotoThumbIcon icon="apps" size={34} rounded="xl" active ringColor="#C084FC" />
+            <div>
+              <h1
+                id="apps-store-heading"
+                className="font-display text-[22px] sm:text-3xl font-bold tracking-tight rr-gradient-text leading-tight"
+              >
+                {isHi ? 'हमारे ऐप्स और स्टोर' : 'Our Apps & Store'}
+              </h1>
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-purple-400 mt-0.5">
+                <PhotoThumbIcon icon="brand" size={14} rounded="sm" />
+                <span>by RR Tech Labs</span>
+              </p>
+            </div>
+          </div>
           <p className="mt-1.5 text-xs sm:text-sm text-gray-300 max-w-2xl leading-relaxed">
             {isHi
               ? 'हर ऐप में 5 स्वाइप करने योग्य प्रीव्यू स्लाइड्स, तुरंत ओपन और ऑफ़लाइन इंस्टॉल सपोर्ट।'
@@ -212,9 +219,12 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
 
       {/* Verified Live Apps Section Header ("6 / 6 Live" right badge) */}
       <div className="mt-6 flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-        <h2 className="font-display text-base sm:text-lg font-bold rr-gradient-text-soft tracking-tight">
-          {isHi ? 'सत्यापित लाइव ऐप्स' : 'Verified Live Apps'}
-        </h2>
+        <div className="flex items-center gap-2">
+          <PhotoThumbIcon icon="live" size={24} rounded="md" ringColor="#34D399" active />
+          <h2 className="font-display text-base sm:text-lg font-bold rr-gradient-text-soft tracking-tight">
+            {isHi ? 'सत्यापित लाइव ऐप्स' : 'Verified Live Apps'}
+          </h2>
+        </div>
         <span
           data-testid="live-apps-badge"
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold font-mono tabular-nums bg-emerald-500/15 text-emerald-300 border border-emerald-400/45 shrink-0 whitespace-nowrap"
@@ -256,12 +266,23 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
                   <AppIcon3D id={app.iconId} size={48} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10.5px] font-mono text-gray-400 tabular-nums">
+                      <span className="text-[10.5px] font-mono text-gray-400 tabular-nums truncate">
                         {app.indexLabel}. {isHi ? app.categoryLabelHi : app.categoryLabel}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-200 border border-sky-400/30 tabular-nums shrink-0">
-                        {app.sizeNote}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`live-pill-${app.id}`}
+                          className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-ink)] border border-[var(--accent)]/50 hover:border-[var(--accent)] transition-colors whitespace-nowrap"
+                        >
+                          Live ↗
+                        </a>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/15 text-sky-200 border border-sky-400/30 tabular-nums shrink-0">
+                          {app.sizeNote}
+                        </span>
+                      </div>
                     </div>
                     <h3 className="mt-0.5 font-display text-sm sm:text-base font-bold rr-gradient-text-soft leading-snug">
                       {appName}
@@ -272,18 +293,22 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
                   </div>
                 </div>
 
-                {/* Full Description & Checkmarks */}
+                {/* Full Description & Photorealistic Thumbnail Feature Bullets */}
                 <p className="mt-3 text-xs text-gray-300 leading-relaxed flex-1">
                   {appDesc}
                 </p>
 
                 <ul className="mt-3 space-y-1.5">
-                  {features.map((feat) => (
+                  {features.map((feat, fIdx) => (
                     <li
                       key={feat}
-                      className="flex items-center gap-1.5 text-[11.5px] text-gray-200"
+                      className="flex items-center gap-2 text-[11.5px] text-gray-200"
                     >
-                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                      <PhotoThumbIcon
+                        icon={(['check', 'offline', 'shield', 'sparkles'] as const)[fIdx % 4]}
+                        size={16}
+                        rounded="sm"
+                      />
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -346,9 +371,12 @@ export function AppsStoreView({ lang }: AppsStoreViewProps) {
       {visibleUpcomingApps.length > 0 && (
         <div className="mt-9">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-            <h2 className="font-display text-base sm:text-lg font-bold rr-gradient-text-soft tracking-tight">
-              {isHi ? 'जल्द आ रहे प्रोजेक्ट्स' : 'Upcoming Releases'}
-            </h2>
+            <div className="flex items-center gap-2">
+              <PhotoThumbIcon icon="sparkles" size={24} rounded="md" ringColor="#F59E0B" />
+              <h2 className="font-display text-base sm:text-lg font-bold rr-gradient-text-soft tracking-tight">
+                {isHi ? 'जल्द आ रहे प्रोजेक्ट्स' : 'Upcoming Releases'}
+              </h2>
+            </div>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/40 shrink-0 whitespace-nowrap">
               <Sparkles className="w-3 h-3" aria-hidden="true" />
               {visibleUpcomingApps.length} {isHi ? 'आगामी' : 'Coming Soon'}

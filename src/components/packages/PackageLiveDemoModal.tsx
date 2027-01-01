@@ -74,7 +74,7 @@ export function PackageLiveDemoModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-3xl max-h-[92vh] rounded-3xl border border-purple-400/40 bg-[#050509] shadow-[0_28px_80px_rgba(0,0,0,0.95),0_0_40px_rgba(168,85,247,0.22)] flex flex-col overflow-hidden"
+        className="relative w-full max-w-[96vw] xl:max-w-[1440px] max-h-[95vh] rounded-3xl border border-purple-400/40 bg-[#050509] shadow-[0_28px_80px_rgba(0,0,0,0.95),0_0_40px_rgba(168,85,247,0.22)] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
@@ -105,15 +105,17 @@ export function PackageLiveDemoModal({
         </div>
 
         {/* Fullscreen 16:9 Studio Carousel Stage */}
-        <div className="p-4 sm:p-6 bg-black space-y-3 overflow-y-auto">
-          <PackageStudioShowcase
-            packageId={pkg.id}
-            lang={lang}
-            slideIndex={slideIndex}
-            onPrev={onPrevSlide}
-            onNext={onNextSlide}
-            expanded
-          />
+        <div className="p-3 sm:p-5 bg-black space-y-2.5 overflow-y-auto">
+          <div className="w-full mx-auto" style={{ maxWidth: 'min(100%, calc((92vh - 250px) * 1.7778))' }}>
+            <PackageStudioShowcase
+              packageId={pkg.id}
+              lang={lang}
+              slideIndex={slideIndex}
+              onPrev={onPrevSlide}
+              onNext={onNextSlide}
+              expanded
+            />
+          </div>
 
           {/* Slide Dots + Active Scene Description */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">

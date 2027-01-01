@@ -325,7 +325,9 @@ export function disposeObject3D(root: THREE.Object3D): void {
     if (
       obj instanceof THREE.Mesh ||
       obj instanceof THREE.InstancedMesh ||
-      obj instanceof THREE.Points
+      obj instanceof THREE.Points ||
+      obj instanceof THREE.Line ||
+      obj instanceof THREE.LineSegments
     ) {
       if (obj.geometry && !disposedGeos.has(obj.geometry)) {
         disposedGeos.add(obj.geometry);
@@ -335,8 +337,17 @@ export function disposeObject3D(root: THREE.Object3D): void {
       mats.forEach((m) => {
         if (!m || disposedMats.has(m)) return;
         disposedMats.add(m);
-        const std = m as THREE.MeshStandardMaterial;
-        [std.map, std.bumpMap, std.roughnessMap].forEach((tex) => {
+        const std = m as THREE.MeshPhysicalMaterial;
+        [
+          std.map,
+          std.bumpMap,
+          std.roughnessMap,
+          std.normalMap,
+          std.metalnessMap,
+          std.emissiveMap,
+          std.alphaMap,
+          std.clearcoatNormalMap,
+        ].forEach((tex) => {
           if (tex && !disposedTexs.has(tex)) {
             disposedTexs.add(tex);
             tex.dispose();

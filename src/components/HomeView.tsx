@@ -4,10 +4,7 @@ import {
   ArrowRight,
   Box,
   Check,
-  CheckCircle2,
   Send,
-  Smartphone,
-  Sparkles,
 } from 'lucide-react';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import { SUPPORT_EMAIL } from '../data/verifiedApps';
@@ -29,9 +26,11 @@ import type { VisualThemeId } from '../utils/theme';
 import { ClientTestLab } from './ClientTestLab';
 import { HeroHologramShowcase } from './HeroHologramShowcase';
 import { ServicePackagesSection } from './ServicePackagesSection';
+import { BusinessLiveDemoSection } from './BusinessLiveDemoSection';
 import { TestimonialsSlider } from './TestimonialsSlider';
 import { GooeyLiquidButton } from './GooeyLiquidButton';
 import { LiquidBubbleButton } from './LiquidBubbleButton';
+import { PhotoThumbIcon, type PhotoThumbKey } from './PhotoThumbIcon';
 
 interface HomeViewProps {
   visualTheme: VisualThemeId;
@@ -119,6 +118,17 @@ export function HomeView({
     }
   };
 
+  const handlePrefillFromDemo = (draftText: string) => {
+    setOrderType('Mobile App');
+    setSelectedCapabilities(['business-portal', 'billing-khata']);
+    setRequirement(draftText);
+    setInquiryDispatched(false);
+    const el = document.getElementById('project-inquiry-card');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   const mailtoHref = buildProjectOrderMailto(
     orderType,
     requirement,
@@ -133,11 +143,15 @@ export function HomeView({
     lang
   );
 
-  const provenItems = [
+  const provenItems: {
+    id: string;
+    thumb: PhotoThumbKey;
+    title: string;
+    desc: string;
+  }[] = [
     {
       id: 'live-apps',
-      icon: CheckCircle2,
-      colorClass: 'text-emerald-300',
+      thumb: 'apps',
       title: isHi ? '6 लाइव ऑफ़लाइन ऐप्स' : '6 Live Offline Apps',
       desc: isHi
         ? 'असली फोन पर पहले से चालू (बिना लॉगिन, बिना वॉटरमार्क)।'
@@ -145,8 +159,7 @@ export function HomeView({
     },
     {
       id: 'custom-quote',
-      icon: Sparkles,
-      colorClass: 'text-sky-300',
+      thumb: 'sparkles',
       title: isHi ? 'आइडिया जांच के बाद कस्टम कोट' : 'Custom Quote After Idea Check',
       desc: isHi
         ? 'WhatsApp या ईमेल पर कोई भी कॉन्सेप्ट साझा करें और सही प्लान पाएं।'
@@ -154,8 +167,7 @@ export function HomeView({
     },
     {
       id: 'phone-preview',
-      icon: Smartphone,
-      colorClass: 'text-purple-300',
+      thumb: 'mobile',
       title: isHi ? 'पहले अपने फोन पर लाइव प्रीव्यू' : 'Live Phone Preview First',
       desc: isHi
         ? 'फाइनल हैंडओवर से पहले सीधे अपने ही फोन पर वर्किंग बिल्ड जांचें।'
@@ -176,8 +188,9 @@ export function HomeView({
         {/* Compact Proposition + Direct Project Order Action Bar */}
         <div className="smoked-card-hover mt-4 sm:mt-6 rounded-2xl border p-3.5 sm:p-5 theme-surface grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-7">
-            <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
-              {copy.home.eyebrow}
+            <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
+              <PhotoThumbIcon icon="brand" size={18} rounded="md" />
+              <span>{copy.home.eyebrow}</span>
             </p>
             <h2 className="mt-1 font-display text-[22px] sm:text-3xl font-bold leading-snug tracking-tight rr-gradient-text text-balance">
               {copy.home.headline}
@@ -251,37 +264,37 @@ export function HomeView({
           className="smoked-card-hover mt-5 rounded-2xl border p-3.5 sm:p-4 theme-surface"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
-                {isHi ? 'सिद्ध क्षमता • हर कस्टम प्रोजेक्ट' : 'Verified Track Record • Flexible Scope'}
-              </p>
-              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight rr-gradient-text-soft">
-                {isHi ? 'सिद्ध और तैयार — हर तरह का कस्टम प्रोजेक्ट' : 'Built & Proven — Custom Anything'}
-              </h2>
+            <div className="flex items-center gap-2.5">
+              <PhotoThumbIcon icon="check" size={30} rounded="lg" />
+              <div>
+                <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
+                  {isHi ? 'सिद्ध क्षमता • हर कस्टम प्रोजेक्ट' : 'Verified Track Record • Flexible Scope'}
+                </p>
+                <h2 className="font-display text-base sm:text-lg font-bold tracking-tight rr-gradient-text-soft">
+                  {isHi ? 'सिद्ध और तैयार — हर तरह का कस्टम प्रोजेक्ट' : 'Built & Proven — Custom Anything'}
+                </h2>
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            {provenItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.id}
-                  data-testid={`proven-item-${item.id}`}
-                  className="rounded-xl border border-white/10 bg-black/70 px-3 py-2.5 flex items-start gap-2.5"
-                >
-                  <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${item.colorClass}`} aria-hidden="true" />
-                  <div className="min-w-0">
-                    <div className="font-display text-xs sm:text-[13px] font-bold rr-gradient-text-soft leading-snug">
-                      {item.title}
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-gray-300 leading-relaxed">
-                      {item.desc}
-                    </p>
+            {provenItems.map((item) => (
+              <div
+                key={item.id}
+                data-testid={`proven-item-${item.id}`}
+                className="rounded-xl border border-white/10 bg-black/70 px-3 py-2.5 flex items-start gap-2.5"
+              >
+                <PhotoThumbIcon icon={item.thumb} size={28} rounded="lg" className="mt-0.5" />
+                <div className="min-w-0">
+                  <div className="font-display text-xs sm:text-[13px] font-bold rr-gradient-text-soft leading-snug">
+                    {item.title}
                   </div>
+                  <p className="mt-0.5 text-[11px] text-gray-300 leading-relaxed">
+                    {item.desc}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -296,13 +309,18 @@ export function HomeView({
         >
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
             <div className="lg:max-w-xs shrink-0">
-              <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
-                {copy.home.inquiry.eyebrow}
-              </p>
-              <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold tracking-tight rr-gradient-text">
-                {copy.home.inquiry.heading}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--ink-muted)] leading-relaxed">
+              <div className="flex items-center gap-2.5">
+                <PhotoThumbIcon icon="quote" size={30} rounded="lg" />
+                <div>
+                  <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)]">
+                    {copy.home.inquiry.eyebrow}
+                  </p>
+                  <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold tracking-tight rr-gradient-text">
+                    {copy.home.inquiry.heading}
+                  </h2>
+                </div>
+              </div>
+              <p className="mt-1.5 text-xs text-[var(--ink-muted)] leading-relaxed">
                 {isHi
                   ? 'प्रोजेक्ट प्रकार और मॉड्यूल चुनें — आपके आइडिया के हिसाब से 1 टैप में कस्टम कोट पाएं।'
                   : 'Pick your build category & capabilities below to request a custom quote in 1 tap.'}
@@ -426,6 +444,9 @@ export function HomeView({
           selectedPackageId={selectedPackageId}
           onSelectPackage={handleSelectPackage}
         />
+
+        {/* 5.5 Live Business App Previewer & Conversion Tools */}
+        <BusinessLiveDemoSection onPrefillInquiry={handlePrefillFromDemo} />
 
         {/* 6. Client Testimonials Horizontal Slider */}
         <TestimonialsSlider lang={lang} />

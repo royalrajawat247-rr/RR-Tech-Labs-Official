@@ -183,77 +183,150 @@ export function buildScopeMailtoUrl(
 }
 
 export type SmoothnessSceneId =
-  | 'flagship-phone'
-  | 'nfc-card'
-  | 'pos-printer'
-  | 'studio-laptop'
-  | 'counter-qr'
-  | 'smart-kiosk';
+  | 'cyan-jet-turbine'
+  | 'titanium-smartphone'
+  | 'luxury-chronograph'
+  | 'studio-headphones'
+  | 'nfc-metal-card'
+  | 'forged-alloy-wheel'
+  | 'perfume-gift-box'
+  | 'cinema-gimbal-rig'
+  | 'cinema-prime-lens'
+  | 'radial-aero-engine';
 
 export interface SmoothnessSceneSpec {
   id: SmoothnessSceneId;
+  num: number;
   labelEn: string;
   labelHi: string;
   swatchHex: string;
   bgPrimaryHex: string;
   bgSecondaryHex: string;
   bgAccentHex: string;
+  rimLightHex: string;
+  keyLightHex: string;
 }
 
 export const SMOOTHNESS_SCENES: readonly SmoothnessSceneSpec[] = [
   {
-    id: 'flagship-phone',
-    labelEn: 'Flagship Phone UI',
-    labelHi: 'फ्लैगशिप फोन यूआई',
-    swatchHex: '#38BDF8',
-    bgPrimaryHex: '#38BDF8',
-    bgSecondaryHex: '#C084FC',
-    bgAccentHex: '#FB923C',
+    id: 'cyan-jet-turbine',
+    num: 1,
+    labelEn: 'Cyan Jet Turbine',
+    labelHi: 'सायन जेट टर्बाइन',
+    swatchHex: '#22D3EE',
+    bgPrimaryHex: '#0891B2',
+    bgSecondaryHex: '#22D3EE',
+    bgAccentHex: '#67E8F9',
+    rimLightHex: '#67E8F9',
+    keyLightHex: '#F0F9FF',
   },
   {
-    id: 'nfc-card',
-    labelEn: 'NFC Smart Card',
-    labelHi: 'एनएफसी स्मार्ट कार्ड',
+    id: 'titanium-smartphone',
+    num: 2,
+    labelEn: 'Titanium Flagship Smartphone',
+    labelHi: 'टाइटेनियम फ्लैगशिप स्मार्टफोन',
+    swatchHex: '#38BDF8',
+    bgPrimaryHex: '#0EA5E9',
+    bgSecondaryHex: '#38BDF8',
+    bgAccentHex: '#7DD3FC',
+    rimLightHex: '#7DD3FC',
+    keyLightHex: '#F8FAFC',
+  },
+  {
+    id: 'luxury-chronograph',
+    num: 3,
+    labelEn: 'Mechanical Chronograph Watch',
+    labelHi: 'मैकेनिकल क्रोनोग्राफ वॉच',
+    swatchHex: '#FBBF24',
+    bgPrimaryHex: '#D97706',
+    bgSecondaryHex: '#FBBF24',
+    bgAccentHex: '#FDE68A',
+    rimLightHex: '#FCD34D',
+    keyLightHex: '#FFFBEB',
+  },
+  {
+    id: 'studio-headphones',
+    num: 4,
+    labelEn: 'Studio Planar Headphones',
+    labelHi: 'स्टूडियो प्लानर हेडफ़ोन',
+    swatchHex: '#A78BFA',
+    bgPrimaryHex: '#6D28D9',
+    bgSecondaryHex: '#A78BFA',
+    bgAccentHex: '#DDD6FE',
+    rimLightHex: '#C4B5FD',
+    keyLightHex: '#F5F3FF',
+  },
+  {
+    id: 'nfc-metal-card',
+    num: 5,
+    labelEn: 'CNC Metal NFC Business Card',
+    labelHi: 'CNC मेटल NFC बिज़नेस कार्ड',
+    swatchHex: '#94A3B8',
+    bgPrimaryHex: '#334155',
+    bgSecondaryHex: '#94A3B8',
+    bgAccentHex: '#E2E8F0',
+    rimLightHex: '#CBD5E1',
+    keyLightHex: '#F8FAFC',
+  },
+  {
+    id: 'forged-alloy-wheel',
+    num: 6,
+    labelEn: 'Forged Alloy Wheel & Ceramic Brake Kit',
+    labelHi: 'फोर्ज्ड अलॉय व्हील व ब्रेक किट',
+    swatchHex: '#F97316',
+    bgPrimaryHex: '#C2410C',
+    bgSecondaryHex: '#F97316',
+    bgAccentHex: '#FDBA74',
+    rimLightHex: '#FB923C',
+    keyLightHex: '#FFF7ED',
+  },
+  {
+    id: 'perfume-gift-box',
+    num: 7,
+    labelEn: 'Glass Flacon Perfume & Foil Box',
+    labelHi: 'ग्लास परफ्यूम व फॉइल गिफ्ट बॉक्स',
+    swatchHex: '#F59E0B',
+    bgPrimaryHex: '#B45309',
+    bgSecondaryHex: '#F59E0B',
+    bgAccentHex: '#FDE68A',
+    rimLightHex: '#FCD34D',
+    keyLightHex: '#FFFBEB',
+  },
+  {
+    id: 'cinema-gimbal-rig',
+    num: 8,
+    labelEn: '3-Axis Cinema Camera Gimbal Rig',
+    labelHi: '3-एक्सिस सिनेमा कैमरा गिंबल रिग',
     swatchHex: '#34D399',
-    bgPrimaryHex: '#34D399',
-    bgSecondaryHex: '#38BDF8',
-    bgAccentHex: '#C084FC',
-  },
-  {
-    id: 'pos-printer',
-    labelEn: 'POS Billing Unit',
-    labelHi: 'POS बिलिंग यूनिट',
-    swatchHex: '#FB923C',
-    bgPrimaryHex: '#FB923C',
-    bgSecondaryHex: '#38BDF8',
-    bgAccentHex: '#C084FC',
-  },
-  {
-    id: 'studio-laptop',
-    labelEn: 'Studio Laptop View',
-    labelHi: 'स्टूडियो लैपटॉप व्यू',
-    swatchHex: '#C084FC',
-    bgPrimaryHex: '#C084FC',
-    bgSecondaryHex: '#FB923C',
-    bgAccentHex: '#34D399',
-  },
-  {
-    id: 'counter-qr',
-    labelEn: 'Counter QR Stand',
-    labelHi: 'काउंटर QR स्टैंड',
-    swatchHex: '#38BDF8',
-    bgPrimaryHex: '#38BDF8',
+    bgPrimaryHex: '#059669',
     bgSecondaryHex: '#34D399',
-    bgAccentHex: '#C084FC',
+    bgAccentHex: '#A7F3D0',
+    rimLightHex: '#6EE7B7',
+    keyLightHex: '#ECFDF5',
   },
   {
-    id: 'smart-kiosk',
-    labelEn: 'Smart Kiosk Display',
-    labelHi: 'स्मार्ट कियोस्क डिस्प्ले',
-    swatchHex: '#34D399',
-    bgPrimaryHex: '#34D399',
-    bgSecondaryHex: '#FB923C',
-    bgAccentHex: '#38BDF8',
+    id: 'cinema-prime-lens',
+    num: 9,
+    labelEn: 'Optical Cinema Prime Lens',
+    labelHi: 'ऑप्टिकल सिनेमा प्राइम लेंस',
+    swatchHex: '#C084FC',
+    bgPrimaryHex: '#7E22CE',
+    bgSecondaryHex: '#C084FC',
+    bgAccentHex: '#E9D5FF',
+    rimLightHex: '#D8B4FE',
+    keyLightHex: '#FAF5FF',
+  },
+  {
+    id: 'radial-aero-engine',
+    num: 10,
+    labelEn: 'Cutaway Radial Aero Engine',
+    labelHi: 'कटअवे रेडियल एयरो इंजन',
+    swatchHex: '#FB7185',
+    bgPrimaryHex: '#BE123C',
+    bgSecondaryHex: '#FB7185',
+    bgAccentHex: '#FECDD3',
+    rimLightHex: '#FDA4AF',
+    keyLightHex: '#FFF1F2',
   },
 ];
 
@@ -266,4 +339,3 @@ export function nextSpeedMultiplier(current: SpeedMultiplier): SpeedMultiplier {
   if (idx === -1) return 1;
   return SPEED_MULTIPLIERS[(idx + 1) % SPEED_MULTIPLIERS.length];
 }
-

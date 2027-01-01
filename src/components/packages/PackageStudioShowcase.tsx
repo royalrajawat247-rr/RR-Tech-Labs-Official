@@ -8,7 +8,6 @@ import {
   PACKAGE_SLIDES,
 } from '../../utils/servicePackageDemos';
 import { PackageStudioScene } from './PackageStudioScene';
-import { StudioKeyLightCanvas } from './StudioKeyLightCanvas';
 
 interface PackageStudioShowcaseProps {
   packageId: ServicePackageItem['id'];
@@ -85,9 +84,6 @@ export function PackageStudioShowcase({
         expanded ? '' : 'cursor-pointer'
       }`}
     >
-      {/* Pure AMOLED Canvas Studio Key-Light & Obsidian Floor Reflection */}
-      <StudioKeyLightCanvas packageId={packageId} slideIndex={slideIndex} />
-
       {/* Top Row: Slide Counter (1/5 - 5/5) + Expand Hint */}
       <div className="absolute top-2.5 inset-x-2.5 z-20 flex items-center justify-between pointer-events-none">
         <span
@@ -114,8 +110,8 @@ export function PackageStudioShowcase({
         )}
       </div>
 
-      {/* Main 3D Product Scene */}
-      <div className="relative z-10 w-full h-full pb-6 pt-5 px-7">
+      {/* Full-Bleed 1280×720 Photorealistic Studio Mockup Stage */}
+      <div className="absolute inset-0 z-10 w-full h-full">
         <PackageStudioScene packageId={packageId} slideIndex={slideIndex} expanded={expanded} />
       </div>
 

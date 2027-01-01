@@ -1,14 +1,17 @@
 import { useState, useId, useEffect } from 'react';
-import { Mail, ExternalLink, Check, Sparkles, Send, Clock, Layers, MessageSquare } from 'lucide-react';
+import { Mail, Check, Sparkles, Clock, Layers } from 'lucide-react';
 import type { LanguageCode } from '../data/i18n';
+import {
+  BUDGET_TIER_OPTIONS,
+  buildStudioMailtoUrl,
+  resolveBudgetTier,
+  type BudgetTierId,
+} from '../utils/studioRequirement';
 
 interface StudioRequirementCardProps {
   lang: LanguageCode;
   activeModelName?: string;
 }
-
-const SUPPORT_EMAIL = 'royalrajawat247@gmail.com';
-const WHATSAPP_BASE_URL = 'https://' + 'whatsapp.com';
 
 interface CategoryOption {
   id: string;
@@ -40,53 +43,29 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
   const ideaInputId = useId();
 
   const [projectFor, setProjectFor] = useState<string>('Shop / Business');
+  const [budgetTier, setBudgetTier] = useState<BudgetTierId>('professional');
   const [timeline, setTimeline] = useState<string>('Urgent (2 to 3 Days)');
   const [idea, setIdea] = useState<string>('');
-  const [copied, setCopied] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
+  const [docHidden, setDocHidden] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if (mq) setPrefersReducedMotion(mq.matches);
     const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    const visHandler = () => setDocHidden(document.hidden);
     mq?.addEventListener?.('change', handler);
-    return () => mq?.removeEventListener?.('change', handler);
+    document.addEventListener('visibilitychange', visHandler);
+    return () => {
+      mq?.removeEventListener?.('change', handler);
+      document.removeEventListener('visibilitychange', visHandler);
+    };
   }, []);
 
-  // Format email mailto
-  const emailSubject = encodeURIComponent(
-    `[RR Tech Labs Brief] ${projectFor} • ${timeline}`
-  );
-  const emailBody = encodeURIComponent(
-    `Hello RR Tech Labs & Royal Rajawat,\n\nHere is my 1-minute project requirement from the 3D Studio:\n\n1. Project For: ${projectFor}\n2. Desired Timeline: ${timeline}\n3. Idea / Specific Goals: ${idea.trim() || 'Custom website / 3D web experience'}\n4. Reference Model in Studio: ${activeModelName || 'None'}\n\nPlease share estimated scope, feasibility check, and next steps.\n\nBest regards,\nClient`
-  );
-  const mailtoUrl = `mailto:${SUPPORT_EMAIL}?subject=${emailSubject}&body=${emailBody}`;
-
-  // Formatted brief for WhatsApp / Clipboard
-  const formattedBrief = `*RR TECH LABS • 1-MINUTE PROJECT BRIEF*\n` +
-    `• Project For: ${projectFor}\n` +
-    `• Timeline: ${timeline}\n` +
-    `• Custom Idea: ${idea.trim() || 'Tailored web / 3D build'}\n` +
-    `• Reference Model: ${activeModelName || 'RR Studio'}\n` +
-    `• Direct Support: ${SUPPORT_EMAIL}`;
-
-  const handleCopyAndOpenWhatsApp = async () => {
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(formattedBrief);
-      }
-    } catch {
-      // Fallback
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2400);
-
-    // Open WhatsApp in a clean new tab
-    if (typeof window !== 'undefined') {
-      window.open(WHATSAPP_BASE_URL, '_blank', 'noopener,noreferrer');
-    }
-  };
+  const activeTier = resolveBudgetTier(budgetTier);
+  const briefInput = { projectFor, budgetTier, timeline, idea, activeModelName };
+  const mailtoUrl = buildStudioMailtoUrl(briefInput);
 
   return (
     <section
@@ -94,17 +73,27 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
       aria-label={isHi ? '1-मिनट प्रोजेक्ट आवश्यकता कार्ड' : '1-Minute Project Requirement Card'}
       className="mt-6 w-full max-w-4xl mx-auto relative rounded-3xl p-[1px] overflow-hidden"
     >
-      {/* Slow moving border sheen glow */}
+      {/* Crisp 1px outer border gradient sheen (contained strictly to the frame) */}
       <div
-        className={`absolute inset-0 bg-gradient-to-r from-[#38BDF8] via-[#C084FC] via-[#FB923C] to-[#34D399] opacity-35 ${
-          prefersReducedMotion ? '' : 'animate-pulse duration-3000'
-        }`}
-        style={{ filter: 'blur(8px)' }}
+        className="absolute inset-0 bg-gradient-to-r from-[#38BDF8] via-[#C084FC] via-[#FB923C] to-[#34D399]"
+        style={{
+          opacity: prefersReducedMotion || docHidden ? 0.36 : 0.55,
+          transition: 'opacity 400ms ease',
+        }}
         aria-hidden="true"
       />
 
-      {/* Main Smoked-Glass Card */}
-      <div className="relative rounded-3xl bg-[#000000] border border-white/12 p-5 sm:p-7 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+      {/* Solid AMOLED #000000 backing prevents gradient bleed behind smoked glass */}
+      <div className="relative rounded-[23px] bg-[#000000]">
+        {/* Main Smoked-Glass Card */}
+        <div
+          className="relative rounded-[23px] p-5 sm:p-7 shadow-[0_12px_40px_rgba(0,0,0,0.9)]"
+          style={{
+            backgroundColor: 'rgba(10, 10, 15, 0.56)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+          }}
+        >
         {/* Card Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -122,24 +111,24 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 {isHi
-                  ? '3 त्वरित चरणों में अपना प्रोजेक्ट ब्रीफ तैयार करें। कोई निश्चित पैकेज नहीं, 100% अनुकूलित समाधान।'
-                  : 'Craft your tailored project brief in 3 quick taps. Zero fixed packages, 100% tailored build.'}
+                  ? '4 त्वरित चरणों में अपना प्रोजेक्ट ब्रीफ तैयार करें। कोई निश्चित पैकेज नहीं, 100% अनुकूलित समाधान।'
+                  : 'Craft your tailored project brief in 4 quick taps. Zero fixed packages, 100% tailored build.'}
               </p>
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5 self-start sm:self-auto bg-white/5 px-2.5 py-1 rounded-xl border border-white/10">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="text-[11px] font-mono text-slate-300 flex items-center gap-1.5 self-start sm:self-auto bg-white/5 px-2.5 py-1 rounded-xl border border-white/10">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
             <span>{isHi ? 'डायरेक्ट फाउंडर डेस्क' : 'Direct Founder Desk'}</span>
           </div>
         </div>
 
-        {/* 3 Quick Interactive Steps */}
+        {/* 4 Quick Interactive Steps */}
         <div className="mt-5 space-y-5">
           {/* Step 1: Project For */}
           <div>
             <div className="flex items-center gap-2 mb-2.5">
-              <span className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 font-mono text-xs flex items-center justify-center font-bold border border-sky-400/30">
+              <span className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 font-mono text-xs flex items-center justify-center font-bold border border-sky-400/30 tabular-nums">
                 1
               </span>
               <label className="text-xs font-semibold text-slate-200">
@@ -153,6 +142,7 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setProjectFor(opt.en)}
                     className={`px-3 py-2 text-xs font-medium rounded-xl border transition-all text-left flex items-center justify-between cursor-pointer ${
                       isSelected
@@ -168,11 +158,78 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
             </div>
           </div>
 
-          {/* Step 2: Timeline */}
+          {/* Step 2: Budget Tier Selector */}
           <div>
             <div className="flex items-center gap-2 mb-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono text-xs flex items-center justify-center font-bold border border-purple-400/30">
+              <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-xs flex items-center justify-center font-bold border border-amber-400/30 tabular-nums">
                 2
+              </span>
+              <label className="text-xs font-semibold text-slate-200">
+                {isHi ? 'बजट व स्कोप टियर:' : 'Budget Tier:'}
+              </label>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={isHi ? 'बजट टियर चुनें' : 'Select Budget Tier'}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+            >
+              {BUDGET_TIER_OPTIONS.map((tier) => {
+                const isSelected = budgetTier === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    data-testid={`budget-tier-${tier.id}`}
+                    onClick={() => setBudgetTier(tier.id)}
+                    className={`px-3 py-2.5 rounded-xl border transition-[border-color,background-color,box-shadow] duration-150 text-left flex items-center justify-between gap-2 cursor-pointer ${
+                      isSelected
+                        ? 'bg-white/[0.08] text-white'
+                        : 'border-white/10 bg-[#0e1018] text-slate-400 hover:border-white/25 hover:text-slate-200'
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: tier.accentColor,
+                            boxShadow: `0 0 14px ${tier.accentColor}38`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Layers
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: isSelected ? tier.accentColor : '#94a3b8' }}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold leading-tight truncate">
+                          {isHi ? tier.hi : tier.en}
+                        </div>
+                        <div className="text-[10.5px] text-slate-400 leading-tight mt-0.5 truncate">
+                          {isHi ? tier.scopeHi : tier.scopeEn}
+                        </div>
+                      </div>
+                    </div>
+                    {isSelected && (
+                      <Check
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: tier.accentColor }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Step 3: Timeline */}
+          <div>
+            <div className="flex items-center gap-2 mb-2.5">
+              <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono text-xs flex items-center justify-center font-bold border border-purple-400/30 tabular-nums">
+                3
               </span>
               <label className="text-xs font-semibold text-slate-200">
                 {isHi ? 'आवश्यक समय-सीमा (टाइमलाइन):' : 'Desired Timeline:'}
@@ -185,6 +242,7 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setTimeline(opt.en)}
                     className={`px-3 py-2 text-xs font-medium rounded-xl border transition-all text-left flex items-center justify-between cursor-pointer ${
                       isSelected
@@ -203,11 +261,11 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
             </div>
           </div>
 
-          {/* Step 3: Optional 1-line idea input */}
+          {/* Step 4: Optional 1-line idea input */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-xs flex items-center justify-center font-bold border border-emerald-400/30">
-                3
+              <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-xs flex items-center justify-center font-bold border border-emerald-400/30 tabular-nums">
+                4
               </span>
               <label htmlFor={ideaInputId} className="text-xs font-semibold text-slate-200">
                 {isHi ? 'आपका विचार या विशिष्ट आवश्यकता (वैकल्पिक):' : 'Your Idea or Specific Goal (Optional):'}
@@ -229,13 +287,20 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
           </div>
         </div>
 
-        {/* Live Animated Summary Line */}
-        <div className="mt-5 p-3 rounded-2xl bg-gradient-to-r from-sky-950/40 via-purple-950/40 to-slate-900/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs">
-            <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping shrink-0" />
-            <span className="text-slate-400">{isHi ? 'सक्रिय सारांश:' : 'Live Selection:'}</span>
+        {/* Live Summary Line */}
+        <div
+          data-testid="studio-requirement-summary"
+          className="mt-5 p-3 rounded-2xl bg-gradient-to-r from-sky-950/40 via-purple-950/40 to-slate-900/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2 text-xs min-w-0">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: activeTier.accentColor }}
+              aria-hidden="true"
+            />
+            <span className="text-slate-400 shrink-0">{isHi ? 'सक्रिय सारांश:' : 'Live Selection:'}</span>
             <span className="text-white font-medium truncate">
-              {projectFor} • {timeline}
+              {projectFor} • {isHi ? activeTier.hi : activeTier.en} • {timeline}
               {idea.trim() ? ` • "${idea.trim()}"` : ''}
             </span>
           </div>
@@ -244,36 +309,17 @@ export function StudioRequirementCard({ lang, activeModelName }: StudioRequireme
           </span>
         </div>
 
-        {/* Action Buttons */}
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Action Button */}
+        <div className="mt-5">
           <a
             href={mailtoUrl}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-[0_0_20px_rgba(56,189,248,0.25)] transition-all cursor-pointer text-center"
+            data-testid="studio-requirement-email-btn"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-[0_0_20px_rgba(56,189,248,0.25)] transition-all cursor-pointer text-center"
           >
             <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{isHi ? 'ईमेल द्वारा भेजें' : 'Send via Email'}</span>
           </a>
-
-          <button
-            type="button"
-            onClick={handleCopyAndOpenWhatsApp}
-            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-xs text-white bg-[#0e1018] border border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950/30 shadow-[0_0_20px_rgba(52,211,153,0.15)] transition-all cursor-pointer text-center"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span className="text-emerald-300">
-                  {isHi ? 'कॉपी हो गया! WhatsApp खुल रहा है...' : 'Copied! Opening WhatsApp...'}
-                </span>
-              </>
-            ) : (
-              <>
-                <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>{isHi ? 'कॉपी करें और WhatsApp खोलें' : 'Copy & Open WhatsApp'}</span>
-                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
-              </>
-            )}
-          </button>
+        </div>
         </div>
       </div>
     </section>

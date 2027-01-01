@@ -1,13 +1,10 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
-  FileCheck,
-  HardDrive,
-  Lock,
+  Download,
   Send,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { COMPANY_INFO, OFFICIAL_APPS } from '../data/catalog';
 import type { SiteDictionary } from '../data/i18n';
@@ -20,8 +17,9 @@ import {
   type SupportFormInput,
 } from '../utils/supportForm';
 import { GmailBrandIcon } from './SocialBrandIcons';
+import { PhotoThumbIcon, type PhotoThumbKey } from './PhotoThumbIcon';
 
-type LegalTab = 'privacy' | 'terms' | 'faq' | 'support';
+type LegalTab = 'privacy' | 'disclaimer' | 'refund' | 'terms' | 'faq' | 'support';
 
 interface LegalSupportViewProps {
   copy: SiteDictionary;
@@ -44,6 +42,54 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
   });
   const [errors, setErrors] = useState<SupportFormErrors>({});
   const [submitted, setSubmitted] = useState<SubmittedTicket | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+  const [installToast, setInstallToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setInstallToast('RR Tech Labs installed on your device!');
+      window.setTimeout(() => setInstallToast(null), 3200);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      try {
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setInstallPrompt(null);
+          setInstallToast('Installing RR Tech Labs...');
+        } else {
+          setInstallToast('Installation cancelled — you can install anytime here.');
+        }
+      } catch {
+        setInstallToast('Open browser menu (⋮ / Share) → "Add to Home Screen" or "Install App".');
+      }
+    } else {
+      setInstallToast('Tip: Open your browser menu (⋮ / Share) and tap "Install App" or "Add to Home Screen".');
+    }
+    window.setTimeout(() => setInstallToast(null), 4200);
+  };
 
   const faqSchemaJson = useMemo(
     () => JSON.stringify(buildLegalFaqSchema(copy.legal.faqs)),
@@ -85,12 +131,13 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
       />
 
       <div className="break-words">
-        <p className="text-[11px] font-semibold tracking-wide text-[var(--accent-ink)] break-words">
-          {copy.legal.eyebrow}
+        <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-wide text-[var(--accent-ink)] break-words">
+          <PhotoThumbIcon icon="settings" size={18} rounded="md" />
+          <span>{copy.legal.eyebrow}</span>
         </p>
         <h1
           id="legal-support-heading"
-          className="mt-0.5 font-display text-[22px] sm:text-3xl font-bold tracking-tight text-[var(--ink-primary)] break-words"
+          className="mt-1 font-display text-[22px] sm:text-3xl font-bold tracking-tight text-[var(--ink-primary)] break-words"
         >
           {copy.legal.heading}
         </h1>
@@ -115,17 +162,15 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
         />
 
         <div className="relative z-10 flex flex-col gap-4">
-          {/* Top Row: Glowing RR Crown Logo + Publisher Title + Verified Badge + Subtitle */}
+          {/* Top Row: Photorealistic RR Emblem + Publisher Title + Verified Badge + Subtitle */}
           <div className="flex items-start gap-3.5">
-            <div
-              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-400/30 via-purple-600/40 to-amber-500/20 border border-amber-400/60 shadow-[0_0_18px_rgba(245,158,11,0.35)] flex items-center justify-center shrink-0"
-              aria-hidden="true"
-            >
-              <div className="text-center font-display font-black leading-none">
-                <span className="block text-[9px] text-amber-300 tracking-tighter">👑</span>
-                <span className="block text-sm sm:text-base font-extrabold text-amber-300 tracking-tight">RR</span>
-              </div>
-            </div>
+            <PhotoThumbIcon
+              icon="brand"
+              size={48}
+              rounded="xl"
+              active
+              ringColor="#F59E0B"
+            />
 
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -143,79 +188,146 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
             </div>
           </div>
 
-          {/* 2x2 Feature Badge Grid */}
+          {/* 2x2 Feature Badge Grid with photorealistic mini photo-icons */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs">
-              <HardDrive className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs min-w-0">
+              <PhotoThumbIcon icon="offline" size={24} rounded="xl" />
               <span className="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">100% Offline Core</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs">
-              <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs min-w-0">
+              <PhotoThumbIcon icon="zero-cloud" size={24} rounded="xl" />
               <span className="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">Zero-Cloud Privacy</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs min-w-0">
+              <PhotoThumbIcon icon="webgl" size={24} rounded="xl" />
               <span className="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">WebGL 3D Engine</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs">
-              <FileCheck className="w-3.5 h-3.5 text-purple-300 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-white/[0.06] border border-purple-400/20 backdrop-blur-sm shadow-xs min-w-0">
+              <PhotoThumbIcon icon="store-policy" size={24} rounded="xl" />
               <span className="text-[11px] sm:text-xs font-semibold text-purple-100 truncate">Store Policy Ready</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Accessible Tab Switcher */}
+      {/* Accessible Tab Switcher (6 tabs including Privacy Policy, Disclaimer, Refund Policy) */}
       <div
         role="tablist"
         aria-label="Legal and Support Sections"
-        className="mt-6 inline-flex flex-wrap items-center p-1 rounded-lg bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] max-w-full"
+        className="mt-6 flex flex-wrap items-center gap-1 p-1.5 rounded-xl bg-[var(--bg-surface-muted)] border border-[var(--border-hairline)] max-w-full"
       >
         {(
           [
-            { id: 'privacy', label: copy.legal.tabs.privacy },
-            { id: 'terms', label: copy.legal.tabs.terms },
-            { id: 'faq', label: copy.legal.tabs.faq },
-            { id: 'support', label: copy.legal.tabs.support },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs'
-                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+            { id: 'privacy', label: copy.legal.tabs.privacy, thumb: 'privacy' },
+            { id: 'disclaimer', label: copy.legal.tabs.disclaimer, thumb: 'disclaimer' },
+            { id: 'refund', label: copy.legal.tabs.refund, thumb: 'refund' },
+            { id: 'terms', label: copy.legal.tabs.terms, thumb: 'terms' },
+            { id: 'faq', label: copy.legal.tabs.faq, thumb: 'faq' },
+            { id: 'support', label: copy.legal.tabs.support, thumb: 'support' },
+          ] as { id: LegalTab; label: string; thumb: PhotoThumbKey }[]
+        ).map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              data-testid={`legal-tab-${tab.id}`}
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                isActive
+                  ? 'bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--accent)]/55 shadow-xs'
+                  : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+              }`}
+            >
+              <PhotoThumbIcon icon={tab.thumb} size={16} rounded="sm" active={isActive} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content Panels */}
       <div className="smoked-card-hover mt-4 rounded-xl sm:rounded-2xl border p-4 sm:p-6 theme-surface break-words">
         {activeTab === 'privacy' && (
-          <article role="tabpanel" aria-label={copy.legal.tabs.privacy} className="space-y-4">
-            <div className="border-b border-[var(--border-hairline)] pb-3">
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
-                {copy.legal.privacyTitle}
-              </h2>
-              <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
-                {copy.legal.privacyEffective}
-              </p>
+          <article role="tabpanel" data-testid="legal-panel-privacy" aria-label={copy.legal.tabs.privacy} className="space-y-4">
+            <div className="border-b border-[var(--border-hairline)] pb-3 flex items-start gap-3">
+              <PhotoThumbIcon icon="privacy" size={34} rounded="lg" active ringColor="#34D399" />
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
+                  {copy.legal.privacyTitle}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                  {copy.legal.privacyEffective}
+                </p>
+              </div>
             </div>
 
             <div className="space-y-3 text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
               {copy.legal.privacySections.map((sec) => (
-                <div key={sec.title}>
-                  <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
-                    {sec.title}
+                <div key={sec.title} className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-3.5">
+                  <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
+                    <PhotoThumbIcon icon="shield" size={18} rounded="sm" />
+                    <span>{sec.title}</span>
                   </h3>
-                  <p className="mt-1">{sec.body}</p>
+                  <p className="mt-1.5">{sec.body}</p>
+                </div>
+              ))}
+            </div>
+          </article>
+        )}
+
+        {activeTab === 'disclaimer' && (
+          <article role="tabpanel" data-testid="legal-panel-disclaimer" aria-label={copy.legal.tabs.disclaimer} className="space-y-4">
+            <div className="border-b border-[var(--border-hairline)] pb-3 flex items-start gap-3">
+              <PhotoThumbIcon icon="disclaimer" size={34} rounded="lg" active ringColor="#38BDF8" />
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
+                  {copy.legal.disclaimerTitle}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                  {copy.legal.disclaimerUpdated}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+              {copy.legal.disclaimerSections.map((sec) => (
+                <div key={sec.title} className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-3.5">
+                  <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
+                    <PhotoThumbIcon icon="disclaimer" size={18} rounded="sm" />
+                    <span>{sec.title}</span>
+                  </h3>
+                  <p className="mt-1.5">{sec.body}</p>
+                </div>
+              ))}
+            </div>
+          </article>
+        )}
+
+        {activeTab === 'refund' && (
+          <article role="tabpanel" data-testid="legal-panel-refund" aria-label={copy.legal.tabs.refund} className="space-y-4">
+            <div className="border-b border-[var(--border-hairline)] pb-3 flex items-start gap-3">
+              <PhotoThumbIcon icon="refund" size={34} rounded="lg" active ringColor="#F59E0B" />
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
+                  {copy.legal.refundTitle}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                  {copy.legal.refundUpdated}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+              {copy.legal.refundSections.map((sec) => (
+                <div key={sec.title} className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-3.5">
+                  <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
+                    <PhotoThumbIcon icon="invoice" size={18} rounded="sm" />
+                    <span>{sec.title}</span>
+                  </h3>
+                  <p className="mt-1.5">{sec.body}</p>
                 </div>
               ))}
             </div>
@@ -223,23 +335,27 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
         )}
 
         {activeTab === 'terms' && (
-          <article role="tabpanel" aria-label={copy.legal.tabs.terms} className="space-y-4">
-            <div className="border-b border-[var(--border-hairline)] pb-3">
-              <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
-                {copy.legal.termsTitle}
-              </h2>
-              <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
-                {copy.legal.termsUpdated}
-              </p>
+          <article role="tabpanel" data-testid="legal-panel-terms" aria-label={copy.legal.tabs.terms} className="space-y-4">
+            <div className="border-b border-[var(--border-hairline)] pb-3 flex items-start gap-3">
+              <PhotoThumbIcon icon="terms" size={34} rounded="lg" active ringColor="#C084FC" />
+              <div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
+                  {copy.legal.termsTitle}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-[var(--ink-muted)] tabular-nums">
+                  {copy.legal.termsUpdated}
+                </p>
+              </div>
             </div>
 
             <div className="space-y-3 text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
               {copy.legal.termsSections.map((sec) => (
-                <div key={sec.title}>
-                  <h3 className="font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
-                    {sec.title}
+                <div key={sec.title} className="rounded-xl border border-white/10 bg-black/50 p-3 sm:p-3.5">
+                  <h3 className="flex items-center gap-2 font-display text-sm sm:text-base font-bold text-[var(--ink-primary)]">
+                    <PhotoThumbIcon icon="check" size={18} rounded="sm" />
+                    <span>{sec.title}</span>
                   </h3>
-                  <p className="mt-1">{sec.body}</p>
+                  <p className="mt-1.5">{sec.body}</p>
                 </div>
               ))}
             </div>
@@ -248,6 +364,28 @@ export function LegalSupportView({ copy }: LegalSupportViewProps) {
 
         {activeTab === 'faq' && (
           <div role="tabpanel" aria-label={copy.legal.tabs.faq} className="space-y-4">
+            {/* Full-width smoked-glass 1-tap Install App button directly above FAQ heading */}
+            <div className="space-y-2">
+              <button
+                type="button"
+                data-testid="install-app-btn"
+                onClick={handleInstallClick}
+                className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-sky-400/40 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] text-sm font-semibold text-white hover:border-sky-300/75 hover:bg-sky-500/15 shadow-[0_6px_22px_-8px_rgba(56,189,248,0.45)] transition-all cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+                <span>Install App</span>
+              </button>
+              {installToast && (
+                <div
+                  role="status"
+                  data-testid="install-app-toast"
+                  className="rounded-lg border border-sky-400/35 bg-[rgba(10,10,15,0.88)] px-3 py-2 text-xs text-sky-100 text-center"
+                >
+                  {installToast}
+                </div>
+              )}
+            </div>
+
             <div className="border-b border-[var(--border-hairline)] pb-3">
               <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink-primary)]">
                 {copy.legal.faqTitle}

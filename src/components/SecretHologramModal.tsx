@@ -255,55 +255,98 @@ export function SecretHologramModal({
     let lastReportedAction = runner.action;
     let lastReportedCombo = runner.combo;
 
-    // Pre-create reusable canvas gradients outside requestAnimationFrame loop (zero GC churn)
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 20);
-    skyGrad.addColorStop(0, '#020617');
-    skyGrad.addColorStop(1, '#1e1b4b');
+    // Pre-create reusable canvas gradients & procedural surface textures outside requestAnimationFrame loop
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 26);
+    skyGrad.addColorStop(0, '#070b14');
+    skyGrad.addColorStop(0.55, '#172033');
+    skyGrad.addColorStop(1, '#26344f');
 
-    const horizonGlow = ctx.createRadialGradient(W * 0.5, HORIZON_Y, 4, W * 0.5, HORIZON_Y, 130);
-    horizonGlow.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
-    horizonGlow.addColorStop(0.5, 'rgba(168, 85, 247, 0.32)');
-    horizonGlow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    const horizonGlow = ctx.createRadialGradient(W * 0.5, HORIZON_Y + 4, 6, W * 0.5, HORIZON_Y + 4, 155);
+    horizonGlow.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+    horizonGlow.addColorStop(0.38, 'rgba(56, 189, 248, 0.28)');
+    horizonGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
 
-    const deckGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
-    deckGrad.addColorStop(0, '#090d1f');
-    deckGrad.addColorStop(1, '#030712');
+    const roadBaseGrad = ctx.createLinearGradient(0, HORIZON_Y, 0, H);
+    roadBaseGrad.addColorStop(0, '#1e2430');
+    roadBaseGrad.addColorStop(0.28, '#282f3c');
+    roadBaseGrad.addColorStop(0.7, '#1b2029');
+    roadBaseGrad.addColorStop(1, '#12161d');
 
-    const torsoGrad = ctx.createLinearGradient(0, -39, 0, -18);
-    torsoGrad.addColorStop(0, '#7e22ce');
-    torsoGrad.addColorStop(1, '#312e81');
+    const roadReflectionGrad = ctx.createLinearGradient(W * 0.5 - 90, HORIZON_Y, W * 0.5 + 90, H);
+    roadReflectionGrad.addColorStop(0, 'rgba(148, 163, 184, 0.14)');
+    roadReflectionGrad.addColorStop(0.5, 'rgba(226, 232, 240, 0.08)');
+    roadReflectionGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
 
-    const tl = projectTrackPoint(-1.5, 0, W, H, HORIZON_Y);
-    const tr = projectTrackPoint(1.5, 0, W, H, HORIZON_Y);
-    const bl = projectTrackPoint(-1.5, 1.05, W, H, HORIZON_Y);
-    const br = projectTrackPoint(1.5, 1.05, W, H, HORIZON_Y);
+    // Procedural asphalt grain pattern
+    const asphaltCanvas = document.createElement('canvas');
+    asphaltCanvas.width = 96;
+    asphaltCanvas.height = 96;
+    const actx = asphaltCanvas.getContext('2d');
+    if (actx) {
+      actx.fillStyle = 'rgba(0,0,0,0)';
+      actx.fillRect(0, 0, 96, 96);
+      for (let i = 0; i < 620; i++) {
+        const ax = (i * 37) % 96;
+        const ay = (i * 53 + Math.floor(i / 7) * 11) % 96;
+        const shade = i % 3 === 0 ? 225 : i % 2 === 0 ? 110 : 25;
+        actx.fillStyle = `rgba(${shade},${shade + 2},${shade + 5},${i % 3 === 0 ? 0.09 : 0.14})`;
+        actx.fillRect(ax, ay, 2, 1.5);
+      }
+    }
+    const asphaltPattern = ctx.createPattern(asphaltCanvas, 'repeat');
 
-    const railLines = [
-      {
-        p0: projectTrackPoint(-1.5, 0, W, H, HORIZON_Y),
-        p1: projectTrackPoint(-1.5, 1.05, W, H, HORIZON_Y),
-        color: 'rgba(168, 85, 247, 0.9)',
-        width: 2.2,
-      },
-      {
-        p0: projectTrackPoint(-0.5, 0, W, H, HORIZON_Y),
-        p1: projectTrackPoint(-0.5, 1.05, W, H, HORIZON_Y),
-        color: 'rgba(34, 211, 238, 0.45)',
-        width: 1.4,
-      },
-      {
-        p0: projectTrackPoint(0.5, 0, W, H, HORIZON_Y),
-        p1: projectTrackPoint(0.5, 1.05, W, H, HORIZON_Y),
-        color: 'rgba(34, 211, 238, 0.45)',
-        width: 1.4,
-      },
-      {
-        p0: projectTrackPoint(1.5, 0, W, H, HORIZON_Y),
-        p1: projectTrackPoint(1.5, 1.05, W, H, HORIZON_Y),
-        color: 'rgba(168, 85, 247, 0.9)',
-        width: 2.2,
-      },
-    ];
+    // Procedural diagonal yellow/black hazard stripe pattern for steel barriers
+    const hazardCanvas = document.createElement('canvas');
+    hazardCanvas.width = 24;
+    hazardCanvas.height = 24;
+    const hctx = hazardCanvas.getContext('2d');
+    if (hctx) {
+      hctx.fillStyle = '#facc15';
+      hctx.fillRect(0, 0, 24, 24);
+      hctx.fillStyle = '#111827';
+      hctx.beginPath();
+      hctx.moveTo(-6, 24);
+      hctx.lineTo(10, -4);
+      hctx.lineTo(20, -4);
+      hctx.lineTo(4, 24);
+      hctx.closePath();
+      hctx.fill();
+      hctx.beginPath();
+      hctx.moveTo(12, 24);
+      hctx.lineTo(28, -4);
+      hctx.lineTo(38, -4);
+      hctx.lineTo(22, 24);
+      hctx.closePath();
+      hctx.fill();
+    }
+    const hazardPattern = ctx.createPattern(hazardCanvas, 'repeat');
+
+    const torsoGrad = ctx.createLinearGradient(-11, -39, 11, -18);
+    torsoGrad.addColorStop(0, '#94a3b8');
+    torsoGrad.addColorStop(0.35, '#e2e8f0');
+    torsoGrad.addColorStop(0.65, '#475569');
+    torsoGrad.addColorStop(1, '#1e293b');
+
+    const helmetGrad = ctx.createRadialGradient(-2, -48, 1.2, 0, -45, 9);
+    helmetGrad.addColorStop(0, '#f8fafc');
+    helmetGrad.addColorStop(0.45, '#64748b');
+    helmetGrad.addColorStop(1, '#0f172a');
+
+    const coinGrad = ctx.createRadialGradient(-3, -3, 1, 0, 0, 12);
+    coinGrad.addColorStop(0, '#fef9c3');
+    coinGrad.addColorStop(0.45, '#f59e0b');
+    coinGrad.addColorStop(0.85, '#b45309');
+    coinGrad.addColorStop(1, '#78350f');
+
+    const tl = projectTrackPoint(-1.55, 0, W, H, HORIZON_Y);
+    const tr = projectTrackPoint(1.55, 0, W, H, HORIZON_Y);
+    const bl = projectTrackPoint(-1.55, 1.05, W, H, HORIZON_Y);
+    const br = projectTrackPoint(1.55, 1.05, W, H, HORIZON_Y);
+
+    const curbOuterLTop = projectTrackPoint(-1.72, 0, W, H, HORIZON_Y);
+    const curbOuterRTop = projectTrackPoint(1.72, 0, W, H, HORIZON_Y);
+    const curbOuterLBot = projectTrackPoint(-1.72, 1.05, W, H, HORIZON_Y);
+    const curbOuterRBot = projectTrackPoint(1.72, 1.05, W, H, HORIZON_Y);
 
     const lanes: LaneIndex[] = [-1, 0, 1];
     const spawnWave = () => {
@@ -363,11 +406,16 @@ export function SecretHologramModal({
     ) => {
       const footY = groundY - jumpHeight;
       const scale = 1.0 - Math.min(0.18, jumpHeight * 0.0025);
+      const shadowFade = Math.max(0.22, 0.62 - jumpHeight * 0.008);
 
-      // Ground neon shadow (fast ellipse fill, zero shadowBlur)
-      ctx.fillStyle = action === 'slide' ? 'rgba(168, 85, 247, 0.42)' : 'rgba(34, 211, 238, 0.38)';
+      // Grounded dark asphalt contact shadow
+      ctx.fillStyle = `rgba(0, 0, 0, ${shadowFade})`;
       ctx.beginPath();
-      ctx.ellipse(px, groundY + 2, 18 * scale, 5 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, groundY + 2, 19 * scale, 5.6 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(0, 0, 0, ${shadowFade * 0.55})`;
+      ctx.beginPath();
+      ctx.ellipse(px, groundY + 2, 11 * scale, 3.2 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.save();
@@ -376,38 +424,34 @@ export function SecretHologramModal({
       ctx.rotate(dashTilt * 0.22);
 
       if (action === 'slide') {
-        // Low sleek cyber-slide pose viewed from behind
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+        // Low shaded metallic armor slide pose
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(-13, -24, 26, 20, 8);
-        ctx.fill();
-
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-4, -8);
-        ctx.lineTo(-14, -2);
-        ctx.moveTo(4, -8);
-        ctx.lineTo(13, -3);
-        ctx.stroke();
-
-        ctx.fillStyle = '#581c87';
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.roundRect(-10, -21, 20, 14, 5);
+        ctx.roundRect(-15, -10, 12, 7, 3);
+        ctx.roundRect(3, -10, 12, 7, 3);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(-3.5, -18, 7, 7);
+        ctx.fillStyle = torsoGrad;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-11, -22, 22, 14, 6);
+        ctx.fill();
+        ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 1.8;
+        ctx.fillRect(-4, -19, 8, 8);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-2.5, -17.5, 5, 5);
+
+        ctx.fillStyle = helmetGrad;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(0, -25, 6.5, 0, Math.PI * 2);
+        ctx.arc(0, -26, 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
@@ -427,8 +471,9 @@ export function SecretHologramModal({
         const ankleY = -1 - lift * 11;
         const spreadX = hipX * (1 + lift * 0.12);
 
-        ctx.strokeStyle = '#1e1b4b';
-        ctx.lineWidth = 5.4;
+        // Armored thigh & shin greave
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 6.2;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(hipX, -19);
@@ -436,33 +481,44 @@ export function SecretHologramModal({
         ctx.lineTo(spreadX, ankleY);
         ctx.stroke();
 
-        ctx.strokeStyle = '#a855f7';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(hipX, -18);
-        ctx.lineTo(spreadX, ankleY);
+        ctx.lineTo(spreadX, kneeY);
         ctx.stroke();
 
-        ctx.fillStyle = lift > 0.25 ? '#22d3ee' : '#38bdf8';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(spreadX, ankleY + 1, 3.8, 2.3 + lift * 1.4, 0, 0, Math.PI * 2);
+        ctx.moveTo(spreadX, kneeY + 1);
+        ctx.lineTo(spreadX, ankleY - 1);
+        ctx.stroke();
+
+        // Rubber-soled armored boot
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(spreadX, ankleY + 1.5, 4.4, 2.7 + lift * 1.2, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       };
 
-      drawBackLeg(-5.2, leftLift);
-      drawBackLeg(5.2, rightLift);
+      drawBackLeg(-5.5, leftLift);
+      drawBackLeg(5.5, rightLift);
 
       const leftArmPump = action === 'jump' ? -0.7 : -stride * 0.7;
       const rightArmPump = action === 'jump' ? -0.7 : stride * 0.7;
 
       const drawBackArm = (shoulderX: number, pump: number) => {
-        const elbowX = shoulderX + (shoulderX < 0 ? -3.5 : 3.5);
+        const elbowX = shoulderX + (shoulderX < 0 ? -3.8 : 3.8);
         const elbowY = -28 + pump * 4.5;
-        const handX = elbowX + (shoulderX < 0 ? -1.5 : 1.5);
+        const handX = elbowX + (shoulderX < 0 ? -1.4 : 1.4);
         const handY = -20 + pump * 6;
 
-        ctx.strokeStyle = '#312e81';
-        ctx.lineWidth = 4.2;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(shoulderX, -35);
@@ -470,54 +526,65 @@ export function SecretHologramModal({
         ctx.lineTo(handX, handY);
         ctx.stroke();
 
-        ctx.fillStyle = '#22d3ee';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(handX, handY, 2.2, 0, Math.PI * 2);
+        ctx.moveTo(shoulderX, -34);
+        ctx.lineTo(elbowX, elbowY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(handX, handY, 2.5, 0, Math.PI * 2);
         ctx.fill();
       };
 
-      drawBackArm(-9.5, leftArmPump);
-      drawBackArm(9.5, rightArmPump);
+      drawBackArm(-10, leftArmPump);
+      drawBackArm(10, rightArmPump);
 
-      // Soft neon aura behind torso without expensive shadowBlur
-      ctx.fillStyle = 'rgba(168, 85, 247, 0.22)';
+      // Shaded titanium shoulder pauldrons
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.ellipse(0, -28, 13, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(-9.5, -35.5, 4.4, 3.2, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(9.5, -35.5, 4.4, 3.2, 0.35, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
+      // Brushed steel/titanium armored torso
       ctx.fillStyle = torsoGrad;
-      ctx.strokeStyle = '#d8b4fe';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(-10, -37);
-      ctx.lineTo(10, -37);
-      ctx.lineTo(7, -18);
-      ctx.lineTo(-7, -18);
+      ctx.moveTo(-10.5, -37);
+      ctx.lineTo(10.5, -37);
+      ctx.lineTo(7.5, -18);
+      ctx.lineTo(-7.5, -18);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      const jetPulse = 0.75 + Math.sin(timeMs * 0.025) * 0.25;
+      // Back power core pack with subtle specular highlight
+      const jetPulse = 0.72 + Math.sin(timeMs * 0.025) * 0.28;
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-4.5, -34, 9, 12);
-      ctx.fillStyle = action === 'jump' ? '#fbbf24' : `rgba(34, 211, 238, ${jetPulse})`;
-      ctx.fillRect(-2.5, -31.5, 5, 7);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-4.8, -34, 9.6, 12);
+      ctx.strokeRect(-4.8, -34, 9.6, 12);
+      ctx.fillStyle = action === 'jump' ? '#facc15' : `rgba(56, 189, 248, ${jetPulse})`;
+      ctx.fillRect(-2.4, -31.5, 4.8, 7);
 
-      // Rear Cyber Helmet
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+      // Shaded metallic rear helmet with crisp rim highlight
+      ctx.fillStyle = helmetGrad;
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(0, -45, 9.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, -45, 7, 0, Math.PI * 2);
+      ctx.arc(0, -45, 7.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = '#22d3ee';
+      ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(0, -51.5);
@@ -538,23 +605,23 @@ export function SecretHologramModal({
       const runnerHeightY = playerProj.y - runner.jumpHeight;
 
       if (landed) {
-        emitDustCloud(playerProj.x, playerProj.y, 7, 'rgba(34, 211, 238, 0.8)');
+        emitDustCloud(playerProj.x, playerProj.y, 7, 'rgba(203, 213, 225, 0.65)');
       } else if (steppedFoot) {
         const footSide = Math.sin(runner.stridePhase) >= 0 ? -5 : 5;
-        emitDustCloud(playerProj.x + footSide, playerProj.y + 1, 2, 'rgba(148, 163, 184, 0.5)');
+        emitDustCloud(playerProj.x + footSide, playerProj.y + 1, 2, 'rgba(148, 163, 184, 0.45)');
       }
 
       trailTimer += dt;
-      if (trailTimer >= 0.03) {
+      if (trailTimer >= 0.035) {
         trailTimer = 0;
         spawnParticle(
           playerProj.x + (Math.random() - 0.5) * 6,
           runnerHeightY - (runner.action === 'slide' ? 14 : 26),
-          (Math.random() - 0.5) * 16,
-          34 + runner.speed * 40,
-          runner.action === 'jump' ? 3.0 : 2.3,
-          runner.action === 'jump' ? '#fbbf24' : Math.random() > 0.45 ? '#22d3ee' : '#c084fc',
-          0.28,
+          (Math.random() - 0.5) * 14,
+          30 + runner.speed * 36,
+          runner.action === 'jump' ? 2.6 : 1.9,
+          runner.action === 'jump' ? '#facc15' : '#38bdf8',
+          0.22,
           'spark'
         );
       }
@@ -609,9 +676,7 @@ export function SecretHologramModal({
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
         pt.life -= dt;
-        if (pt.kind === 'dust') {
-          pt.size += 10 * dt;
-        }
+        if (pt.kind === 'dust') pt.size += 10 * dt;
         if (pt.life <= 0) particles.splice(i, 1);
       }
 
@@ -630,27 +695,80 @@ export function SecretHologramModal({
         setCombo(mult);
       }
 
-      // === RENDER SCENE (Zero shadowBlur for butter-smooth 60 FPS) ===
+      // === RENDER PHOTOREALISTIC ASPHALT HIGHWAY SCENE ===
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = horizonGlow;
-      ctx.fillRect(0, 0, W, HORIZON_Y + 60);
+      // Subtle architectural skyline silhouette along horizon
+      ctx.fillStyle = '#0f172a';
+      const blocks = [18, 44, 72, 112, 152, 268, 304, 342, 378];
+      blocks.forEach((bx, idx) => {
+        const bh = 14 + (idx % 3) * 11;
+        ctx.fillRect(bx, HORIZON_Y + 4 - bh, 26, bh);
+      });
 
-      ctx.fillStyle = deckGrad;
+      ctx.fillStyle = horizonGlow;
+      ctx.fillRect(0, 0, W, HORIZON_Y + 52);
+
+      // Side concrete shoulders / curbs
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(curbOuterLTop.x, HORIZON_Y);
+      ctx.lineTo(tl.x, HORIZON_Y);
+      ctx.lineTo(bl.x, H);
+      ctx.lineTo(curbOuterLBot.x, H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tr.x, HORIZON_Y);
+      ctx.lineTo(curbOuterRTop.x, HORIZON_Y);
+      ctx.lineTo(curbOuterRBot.x, H);
+      ctx.lineTo(br.x, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Textured asphalt road surface
+      ctx.save();
       ctx.beginPath();
       ctx.moveTo(tl.x, HORIZON_Y);
       ctx.lineTo(tr.x, HORIZON_Y);
       ctx.lineTo(br.x, H);
       ctx.lineTo(bl.x, H);
       ctx.closePath();
+      ctx.fillStyle = roadBaseGrad;
       ctx.fill();
+      ctx.clip();
 
+      if (asphaltPattern) {
+        ctx.save();
+        ctx.translate(0, trackPhase * 96);
+        ctx.fillStyle = asphaltPattern;
+        ctx.fillRect(0, -96, W, H + 192);
+        ctx.restore();
+      }
+
+      // Subtle wet specular reflection sheen down center lane
+      ctx.fillStyle = roadReflectionGrad;
+      ctx.fillRect(0, HORIZON_Y, W, H - HORIZON_Y);
+
+      // Scrolling overhead light reflection streaks on asphalt
+      for (let s = 0; s < 5; s++) {
+        const zPool = ((s / 5) + trackPhase * (1 / 5)) % 1;
+        const pCenter = projectTrackPoint(0, zPool, W, H, HORIZON_Y);
+        const rw = pCenter.laneHalfWidth * 3.1;
+        const rh = Math.max(3, 16 * pCenter.scale);
+        ctx.fillStyle = `rgba(226, 232, 240, ${0.03 + zPool * 0.085})`;
+        ctx.beginPath();
+        ctx.ellipse(pCenter.x, pCenter.y, rw, rh, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Active lane subtle tarmac sheen highlight
       const lLeft = projectTrackPoint(runner.targetLane - 0.48, 0.02, W, H, HORIZON_Y);
       const lRight = projectTrackPoint(runner.targetLane + 0.48, 0.02, W, H, HORIZON_Y);
       const lBotL = projectTrackPoint(runner.targetLane - 0.48, 1.04, W, H, HORIZON_Y);
       const lBotR = projectTrackPoint(runner.targetLane + 0.48, 1.04, W, H, HORIZON_Y);
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
       ctx.beginPath();
       ctx.moveTo(lLeft.x, lLeft.y);
       ctx.lineTo(lRight.x, lRight.y);
@@ -659,90 +777,169 @@ export function SecretHologramModal({
       ctx.closePath();
       ctx.fill();
 
-      for (const rail of railLines) {
-        ctx.strokeStyle = rail.color;
-        ctx.lineWidth = rail.width;
+      // Solid painted edge lines
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+      ctx.lineWidth = 2.4;
+      for (const edge of [-1.48, 1.48]) {
+        const p0 = projectTrackPoint(edge, 0, W, H, HORIZON_Y);
+        const p1 = projectTrackPoint(edge, 1.05, W, H, HORIZON_Y);
         ctx.beginPath();
-        ctx.moveTo(rail.p0.x, rail.p0.y);
-        ctx.lineTo(rail.p1.x, rail.p1.y);
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
         ctx.stroke();
       }
 
-      for (let s = 0; s < 8; s++) {
-        const zBar = ((s / 8) + trackPhase * (1 / 8)) % 1;
-        const pL = projectTrackPoint(-1.5, zBar, W, H, HORIZON_Y);
-        const pR = projectTrackPoint(1.5, zBar, W, H, HORIZON_Y);
-        ctx.strokeStyle = `rgba(56, 189, 248, ${0.08 + zBar * 0.25})`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
+      // Scrolling dashed highway lane dividers (yellow-amber painted paint)
+      for (let d = 0; d < 9; d++) {
+        const z0 = ((d / 9) + trackPhase * (1 / 9)) % 1;
+        const z1 = Math.min(1, z0 + 0.055);
+        for (const divX of [-0.5, 0.5]) {
+          const a = projectTrackPoint(divX, z0, W, H, HORIZON_Y);
+          const b = projectTrackPoint(divX, z1, W, H, HORIZON_Y);
+          ctx.strokeStyle = `rgba(253, 224, 71, ${0.28 + z0 * 0.62})`;
+          ctx.lineWidth = Math.max(1.2, 3.2 * a.scale);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Red/white safety curb rumble blocks
+      for (let c = 0; c < 10; c++) {
+        const z0 = ((c / 10) + trackPhase * (1 / 10)) % 1;
+        const z1 = Math.min(1.04, z0 + 0.06);
+        const isRed = c % 2 === 0;
+        ctx.fillStyle = isRed ? '#dc2626' : '#f1f5f9';
+        for (const side of [-1, 1]) {
+          const p0i = projectTrackPoint(side * 1.55, z0, W, H, HORIZON_Y);
+          const p0o = projectTrackPoint(side * 1.72, z0, W, H, HORIZON_Y);
+          const p1i = projectTrackPoint(side * 1.55, z1, W, H, HORIZON_Y);
+          const p1o = projectTrackPoint(side * 1.72, z1, W, H, HORIZON_Y);
+          ctx.beginPath();
+          ctx.moveTo(p0i.x, p0i.y);
+          ctx.lineTo(p0o.x, p0o.y);
+          ctx.lineTo(p1o.x, p1o.y);
+          ctx.lineTo(p1i.x, p1i.y);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
 
-      if (items.length > 1) {
-        items.sort((a, b) => a.z - b.z);
-      }
+      if (items.length > 1) items.sort((a, b) => a.z - b.z);
       let drewRunner = false;
       const dashTilt = runner.targetLane - runner.laneX;
 
       const renderEntity = (item: TrackEntity) => {
         const p = projectTrackPoint(item.lane, item.z, W, H, HORIZON_Y);
-        const bw = p.laneHalfWidth * 1.45;
+        const bw = p.laneHalfWidth * 1.48;
+
         if (item.type === 'coin') {
-          const radius = Math.max(4, 10 * p.scale);
-          const floatY = p.y - 17 * p.scale - Math.sin(time * 0.008 + item.id) * 2.5 * p.scale;
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+          const radius = Math.max(4, 10.5 * p.scale);
+          const floatY = p.y - 17 * p.scale - Math.sin(time * 0.008 + item.id) * 2.4 * p.scale;
+
+          // Grounded coin contact shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
           ctx.beginPath();
-          ctx.arc(p.x, floatY, radius + 3.5, 0, Math.PI * 2);
+          ctx.ellipse(p.x, p.y + 1, radius * 0.9, radius * 0.3, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = '#fbbf24';
+          // Embossed metallic gold coin
+          ctx.save();
+          ctx.translate(p.x, floatY);
+          ctx.fillStyle = '#92400e';
           ctx.beginPath();
-          ctx.arc(p.x, floatY, radius, 0, Math.PI * 2);
+          ctx.arc(1.2 * p.scale, 1.2 * p.scale, radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = coinGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#fef3c7';
-          ctx.lineWidth = Math.max(1, 1.5 * p.scale);
+          ctx.lineWidth = Math.max(1, 1.4 * p.scale);
           ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(120, 53, 15, 0.65)';
+          ctx.lineWidth = Math.max(0.8, 1 * p.scale);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+          ctx.stroke();
+
           if (radius >= 6.5) {
-            ctx.fillStyle = '#0f172a';
-            ctx.font = `bold ${Math.round(radius * 1.05)}px monospace`;
+            ctx.fillStyle = '#451a03';
+            ctx.font = `bold ${Math.round(radius * 0.96)}px monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('RR', p.x, floatY + 0.5);
+            ctx.fillText('RR', 0, 0.6);
           }
+          ctx.restore();
         } else if (item.type === 'low-laser') {
-          const barH = Math.max(4, 12 * p.scale);
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
-          ctx.fillRect(p.x - bw * 0.54, p.y - barH - 2, bw * 1.08, barH + 4);
-          ctx.fillStyle = '#fb7185';
+          // Low hazard-striped steel curb barrier (Jump over)
+          const barH = Math.max(5, 14 * p.scale);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 2, bw * 0.56, Math.max(2, 5 * p.scale), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Steel base feet
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(p.x - bw * 0.48, p.y - 3, bw * 0.14, 5);
+          ctx.fillRect(p.x + bw * 0.34, p.y - 3, bw * 0.14, 5);
+
+          // Hazard-striped steel rail
+          ctx.fillStyle = hazardPattern || '#facc15';
           ctx.fillRect(p.x - bw * 0.5, p.y - barH, bw, barH);
-          ctx.fillStyle = '#fef2f2';
-          ctx.fillRect(p.x - bw * 0.42, p.y - barH * 0.65, bw * 0.84, Math.max(1.5, 2.5 * p.scale));
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = Math.max(1, 1.4 * p.scale);
+          ctx.strokeRect(p.x - bw * 0.5, p.y - barH, bw, barH);
+
+          // Small red warning beacons
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(p.x - bw * 0.42, p.y - barH, Math.max(1.8, 3 * p.scale), 0, Math.PI * 2);
+          ctx.arc(p.x + bw * 0.42, p.y - barH, Math.max(1.8, 3 * p.scale), 0, Math.PI * 2);
+          ctx.fill();
         } else if (item.type === 'high-gate') {
-          const postW = Math.max(2, 4 * p.scale);
+          // Heavy steel overhead gantry barrier (Slide under)
+          const postW = Math.max(3, 5 * p.scale);
           const postH = Math.max(16, 48 * p.scale);
           const gateTop = p.y - postH;
-          const gateThickness = Math.max(6, 17 * p.scale);
+          const gateThickness = Math.max(7, 17 * p.scale);
 
-          ctx.fillStyle = '#64748b';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+          ctx.fillRect(p.x - bw * 0.52, p.y - 1, postW + 4, 4);
+          ctx.fillRect(p.x + bw * 0.5 - postW - 2, p.y - 1, postW + 4, 4);
+
+          ctx.fillStyle = '#475569';
           ctx.fillRect(p.x - bw * 0.5, gateTop, postW, postH);
           ctx.fillRect(p.x + bw * 0.5 - postW, gateTop, postW, postH);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(p.x - bw * 0.5, gateTop, Math.max(1, postW * 0.35), postH);
 
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
-          ctx.fillRect(p.x - bw * 0.56, gateTop - 2, bw * 1.12, gateThickness + 4);
-          ctx.fillStyle = '#f43f5e';
+          ctx.fillStyle = hazardPattern || '#facc15';
           ctx.fillRect(p.x - bw * 0.52, gateTop, bw * 1.04, gateThickness);
-          ctx.fillStyle = '#ffe4e6';
-          ctx.fillRect(p.x - bw * 0.42, gateTop + gateThickness * 0.36, bw * 0.84, Math.max(1.5, 2.5 * p.scale));
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = Math.max(1, 1.4 * p.scale);
+          ctx.strokeRect(p.x - bw * 0.52, gateTop, bw * 1.04, gateThickness);
         } else {
+          // Tall steel concrete roadblock barrier
           const wallH = Math.max(16, 48 * p.scale);
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
-          ctx.fillRect(p.x - bw * 0.52, p.y - wallH - 2, bw * 1.04, wallH + 4);
-          ctx.fillStyle = 'rgba(225, 29, 72, 0.9)';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.54)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y + 2, bw * 0.55, Math.max(2.5, 6 * p.scale), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#334155';
           ctx.fillRect(p.x - bw * 0.48, p.y - wallH, bw * 0.96, wallH);
-          ctx.strokeStyle = '#fda4af';
-          ctx.lineWidth = Math.max(1, 1.5 * p.scale);
+          // Hazard top & bottom warning bands
+          const bandH = Math.max(4, wallH * 0.24);
+          ctx.fillStyle = hazardPattern || '#facc15';
+          ctx.fillRect(p.x - bw * 0.48, p.y - wallH + 2, bw * 0.96, bandH);
+          ctx.fillRect(p.x - bw * 0.48, p.y - bandH - 2, bw * 0.96, bandH);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = Math.max(1, 1.6 * p.scale);
           ctx.strokeRect(p.x - bw * 0.48, p.y - wallH, bw * 0.96, wallH);
         }
       };
@@ -775,7 +972,7 @@ export function SecretHologramModal({
         );
       }
 
-      // Batched Particle Rendering (zero save/restore, zero shadowBlur)
+      // Batched Particle Rendering
       for (const pt of particles) {
         ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
         ctx.fillStyle = pt.color;

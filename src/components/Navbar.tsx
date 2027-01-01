@@ -11,6 +11,7 @@ import {
   VERIFIED_LIVE_APPS,
 } from '../data/verifiedApps';
 import { AppIcon3D } from './AppIcons';
+import { PhotoThumbIcon } from './PhotoThumbIcon';
 import { InstagramBrandIcon, TelegramBrandIcon, WhatsAppBrandIcon } from './SocialBrandIcons';
 import { CopyInstagramButton } from './CopyInstagramButton';
 
@@ -28,41 +29,13 @@ interface NavbarProps {
 export function RRLogoMarkWithPulse() {
   return (
     <div className="relative shrink-0 flex items-center justify-center">
-      <svg
-        width="30"
-        height="30"
-        viewBox="0 0 32 32"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect
-          x="1.5"
-          y="1.5"
-          width="29"
-          height="29"
-          rx="7"
-          stroke="var(--ink-primary)"
-          strokeWidth="2"
-        />
-        <path
-          d="M5.5 22V10H11.2C13.1 10 14.5 11.35 14.5 13.3C14.5 14.85 13.5 16.05 12 16.45L15 22H12.2L9.55 16.85H8V22H5.5Z"
-          fill="var(--ink-primary)"
-        />
-        <path
-          d="M8 14.8H10.8C11.6 14.8 12.15 14.2 12.15 13.4C12.15 12.6 11.6 12 10.8 12H8V14.8Z"
-          fill="var(--bg-surface)"
-        />
-        <path
-          d="M17.2 22V10H22.9C24.8 10 26.2 11.35 26.2 13.3C26.2 14.85 25.2 16.05 23.7 16.45L26.7 22H23.9L21.25 16.85H19.7V22H17.2Z"
-          fill="var(--accent)"
-        />
-        <path
-          d="M19.7 14.8H22.5C23.3 14.8 23.85 14.2 23.85 13.4C23.85 12.6 23.3 12 22.5 12H19.7V14.8Z"
-          fill="var(--bg-surface)"
-        />
-      </svg>
+      <PhotoThumbIcon
+        icon="brand"
+        size={32}
+        rounded="lg"
+        active
+        ringColor="#A855F7"
+      />
       {/* Permanently pulsing 8px orange dot #FF6B00 */}
       <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF6B00] animate-ping" />
       <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF6B00]" />

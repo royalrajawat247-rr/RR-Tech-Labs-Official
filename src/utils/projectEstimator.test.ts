@@ -55,18 +55,24 @@ test('WhatsApp and Mailto builders encode selected modules and custom idea with 
   assert.match(decodedMail, /Clinic slot booking flow/);
 });
 
-test('SMOOTHNESS_SCENES defines 6 distinct scenes and nextSpeedMultiplier cycles 0.5 -> 1 -> 2 -> 0.5', () => {
+test('SMOOTHNESS_SCENES defines 10 distinct high-detail PBR models starting with Cyan Jet Turbine and nextSpeedMultiplier cycles 0.5 -> 1 -> 2 -> 0.5', () => {
   assert.deepEqual(
     SMOOTHNESS_SCENES.map((s) => s.labelEn),
     [
-      'Flagship Phone UI',
-      'NFC Smart Card',
-      'POS Billing Unit',
-      'Studio Laptop View',
-      'Counter QR Stand',
-      'Smart Kiosk Display',
+      'Cyan Jet Turbine',
+      'Titanium Flagship Smartphone',
+      'Mechanical Chronograph Watch',
+      'Studio Planar Headphones',
+      'CNC Metal NFC Business Card',
+      'Forged Alloy Wheel & Ceramic Brake Kit',
+      'Glass Flacon Perfume & Foil Box',
+      '3-Axis Cinema Camera Gimbal Rig',
+      'Optical Cinema Prime Lens',
+      'Cutaway Radial Aero Engine',
     ]
   );
+  assert.equal(SMOOTHNESS_SCENES.length, 10);
+  assert.ok(SMOOTHNESS_SCENES.every((s) => /^#[0-9A-Fa-f]{6}$/.test(s.rimLightHex)));
   assert.equal(nextSpeedMultiplier(0.5), 1);
   assert.equal(nextSpeedMultiplier(1), 2);
   assert.equal(nextSpeedMultiplier(2), 0.5);

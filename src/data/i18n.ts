@@ -138,10 +138,23 @@ export interface SiteDictionary {
     eyebrow: string;
     heading: string;
     subtitle: string;
-    tabs: { privacy: string; terms: string; support: string; faq: string };
+    tabs: {
+      privacy: string;
+      disclaimer: string;
+      refund: string;
+      terms: string;
+      support: string;
+      faq: string;
+    };
     privacyTitle: string;
     privacyEffective: string;
     privacySections: { title: string; body: string }[];
+    disclaimerTitle: string;
+    disclaimerUpdated: string;
+    disclaimerSections: { title: string; body: string }[];
+    refundTitle: string;
+    refundUpdated: string;
+    refundSections: { title: string; body: string }[];
     termsTitle: string;
     termsUpdated: string;
     termsSections: { title: string; body: string }[];
@@ -628,6 +641,8 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         'Official documentation for Udyam registration, Indus Appstore, Amazon Appstore, and direct user support.',
       tabs: {
         privacy: 'Privacy Policy',
+        disclaimer: 'Disclaimer',
+        refund: 'Refund Policy',
         terms: 'Terms of Service',
         faq: 'Corporate FAQ',
         support: 'Contact Support',
@@ -636,20 +651,56 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       privacyEffective: 'Effective Date: December 2026 · Entity: RR Tech Labs (Founder: Royal Rajawat)',
       privacySections: [
         {
-          title: '1. Local-First & Offline Data Guarantee',
-          body: 'RR Tech Labs applications—including JobReady CV Maker, Pure PDF Scanner & Editor, and Royal Calculator Vault—process documents, resumes, and encrypted vault assets directly on your device. We do not upload, sell, or harvest your personal files on external servers.',
+          title: '1. 100% Local-First & Zero Hidden Uploads',
+          body: 'RR Tech Labs applications—including JobReady CV Maker, Pure PDF Scanner & Editor, Royal Calculator Vault, BillBook GST & Udhaar Khata, and our web 3D Studio—process documents, resumes, ledgers, and custom previews strictly on your device. There are zero hidden background data uploads, zero silent tracking pixels, and zero cloud harvesting of your personal files.',
         },
         {
-          title: '2. Permissions & Device Access',
-          body: 'Camera and local storage permissions requested by Pure PDF Scanner & Editor or Royal Calculator Vault are used exclusively to capture, encrypt, and export files you explicitly select. In the web 3D Model Studio, uploaded .glb files are parsed locally inside browser memory.',
+          title: '2. User-Controlled Contact Inquiries',
+          body: 'We only receive information you deliberately choose to send through WhatsApp, Telegram, Instagram, or Email (royalrajawat247@gmail.com). Project briefs, custom ideas, and support messages are composed locally on your device and dispatched only after you tap Send.',
         },
         {
-          title: '3. Website Display Partners',
-          body: 'Our web storefront may display a single non-intrusive 300×250 sponsored partner banner (Adsterra). No popups or background trackers are deployed within offline utility workflows.',
+          title: '3. Permissions & Local Browser Memory',
+          body: 'Camera and local storage permissions requested by utility apps are used solely to capture, encrypt, and export files you explicitly select. Any .glb model or preference saved in our web studio remains locally in your browser memory or localStorage.',
         },
         {
           title: '4. Data Inquiries & Grievance Contact',
-          body: 'For privacy verification, store compliance audits, or data deletion requests, contact our Digital-First Software Studio • India (Global Operations) via official email at royalrajawat247@gmail.com.',
+          body: 'For privacy verification, store compliance audits, or data inquiries, contact our Digital-First Software Studio • India (Global Operations) via official email at royalrajawat247@gmail.com.',
+        },
+      ],
+      disclaimerTitle: 'Disclaimer',
+      disclaimerUpdated: 'Updated: December 2026 · Independent Software & Custom Web/App Studio',
+      disclaimerSections: [
+        {
+          title: '1. Independent Studio Identity',
+          body: 'RR Tech Labs is an independent software, mobile utility, and custom 3D web/app engineering studio founded by Royal Rajawat. We are not affiliated with, endorsed by, or operating as any government department, bank, or third-party app platform unless explicitly stated.',
+        },
+        {
+          title: '2. Illustrative Previews & Sample Timelines',
+          body: 'Interactive 3D previews, demo screens, scope builders, and turnaround estimates shown on this website are illustrative only to help clients understand capabilities. Final features, delivery schedules, pricing, and deliverables become binding only after a mutually agreed written order scope.',
+        },
+        {
+          title: '3. External Links & Third-Party Services',
+          body: 'Official links to WhatsApp, Telegram, Instagram, Email clients, and hosted web apps open external services subject to their respective terms and privacy policies. Users remain responsible for verifying any official government notices or financial filings on primary authority portals.',
+        },
+      ],
+      refundTitle: 'Refund Policy',
+      refundUpdated: 'Updated: December 2026 · Clear Milestone-Based Project Terms',
+      refundSections: [
+        {
+          title: '1. 50% Advance Milestone Start',
+          body: 'Custom website, 3D showcase, and mobile app development begins once the project scope is confirmed in writing and the 50% advance milestone payment is received. This covers dedicated architecture, UI/UX design, and engineering allocation.',
+        },
+        {
+          title: '2. Revision Window Before Final Handover',
+          body: 'Before final deployment or source code handover, clients receive a working live preview link directly on their phone to test layout, speed, and functionality. Reasonable agreed revisions within the confirmed scope are completed during this review window before the remaining 50% balance is due.',
+        },
+        {
+          title: '3. Non-Refundable Terms After Delivery',
+          body: 'Once custom source code, private repository access, production builds, or live deployment handovers are delivered to the client, the project fee is strictly non-refundable. If a project is paused by the client before work commences, refund eligibility is reviewed based strictly on unstarted milestone hours.',
+        },
+        {
+          title: '4. Billing & Milestone Support',
+          body: 'For milestone clarifications, invoice copies, or project scope adjustments before handover, reach our official support desk at royalrajawat247@gmail.com.',
         },
       ],
       termsTitle: 'Terms of Service',
@@ -1184,6 +1235,8 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
         'Udyam पंजीकरण, Indus Appstore, Amazon Appstore सत्यापन और सीधे उपयोगकर्ता समर्थन के लिए आधिकारिक दस्तावेज़।',
       tabs: {
         privacy: 'गोपनीयता नीति',
+        disclaimer: 'अस्वीकरण',
+        refund: 'रिफंड नीति',
         terms: 'सेवा की शर्तें',
         faq: 'सामान्य प्रश्न (FAQ)',
         support: 'संपर्क सहायता',
@@ -1192,20 +1245,56 @@ export const DICTIONARY: Record<LanguageCode, SiteDictionary> = {
       privacyEffective: 'प्रभावी तिथि: दिसंबर 2026 · संस्था: RR Tech Labs (संस्थापक: रॉयल राजावत)',
       privacySections: [
         {
-          title: '1. लोकल-फर्स्ट और ऑफलाइन डेटा गारंटी',
-          body: 'RR Tech Labs के ऐप्स—JobReady CV Maker, Pure PDF Scanner & Editor, और Royal Calculator Vault—दस्तावेज़ और वॉल्ट फ़ाइलों को सीधे आपके डिवाइस पर प्रोसेस करते हैं। हम आपकी व्यक्तिगत फ़ाइलों को किसी बाहरी सर्वर पर अपलोड या साझा नहीं करते।',
+          title: '1. 100% लोकल-फर्स्ट और शून्य गुप्त डेटा अपलोड',
+          body: 'RR Tech Labs के ऐप्स—JobReady CV Maker, Pure PDF Scanner & Editor, Royal Calculator Vault, BillBook GST और हमारा वेब 3D स्टूडियो—सभी दस्तावेज़ और प्रीव्यू सीधे आपके डिवाइस पर प्रोसेस करते हैं। कोई भी गुप्त डेटा अपलोड या बैकग्राउंड ट्रैकिंग नहीं होती।',
         },
         {
-          title: '2. अनुमतियाँ और डिवाइस एक्सेस',
-          body: 'कैमरा और लोकल स्टोरेज अनुमतियाँ केवल आपके द्वारा चुनी गई फ़ाइलों को स्कैन, एन्क्रिप्ट और एक्सपोर्ट करने के लिए उपयोग होती हैं। 3D मॉडल स्टूडियो में अपलोड की गई .glb फ़ाइलें ब्राउज़र मेमोरी में ही प्रोसेस होती हैं।',
+          title: '2. उपयोगकर्ता-नियंत्रित संपर्क पूछताछ',
+          body: 'हमें केवल वही जानकारी प्राप्त होती है जिसे आप स्वयं WhatsApp, Telegram, Instagram या ईमेल (royalrajawat247@gmail.com) द्वारा भेजना चुनते हैं।',
         },
         {
-          title: '3. वेबसाइट विज्ञापन भागीदार',
-          body: 'हमारी वेबसाइट पर केवल एक गैर-दखलअंदाज़ी 300×250 प्रायोजित बैनर (Adsterra) प्रदर्शित किया जा सकता है। ऑफलाइन यूटिलिटीज़ में कोई पॉपअप या ट्रैकर नहीं है।',
+          title: '3. अनुमतियाँ और लोकल ब्राउज़र मेमोरी',
+          body: 'कैमरा और लोकल स्टोरेज अनुमतियाँ केवल आपके द्वारा चुनी गई फ़ाइलों को स्कैन, एन्क्रिप्ट और एक्सपोर्ट करने के लिए उपयोग होती हैं। 3D मॉडल स्टूडियो में अपलोड की गई फ़ाइलें केवल आपके ब्राउज़र में ही प्रोसेस होती हैं।',
         },
         {
           title: '4. गोपनीयता पूछताछ व शिकायत संपर्क',
           body: 'सत्यापन या डेटा संबंधी पूछताछ के लिए डिजिटल-फर्स्ट सॉफ़्टवेयर स्टूडियो • भारत (वैश्विक संचालन) से आधिकारिक ईमेल royalrajawat247@gmail.com पर संपर्क करें।',
+        },
+      ],
+      disclaimerTitle: 'अस्वीकरण (Disclaimer)',
+      disclaimerUpdated: 'अपडेटेड: दिसंबर 2026 · स्वतंत्र सॉफ़्टवेयर एवं कस्टम वेब/ऐप स्टूडियो',
+      disclaimerSections: [
+        {
+          title: '1. स्वतंत्र स्टूडियो पहचान',
+          body: 'RR Tech Labs, रॉयल राजावत द्वारा स्थापित एक स्वतंत्र सॉफ़्टवेयर और कस्टम 3D वेब/ऐप स्टूडियो है। हम किसी सरकारी विभाग, बैंक या थर्ड-पार्टी प्लेटफ़ॉर्म से संबद्ध नहीं हैं।',
+        },
+        {
+          title: '2. उदाहरणात्मक प्रीव्यू और अनुमानित समय',
+          body: 'इस वेबसाइट पर दिखाए गए सभी 3D प्रीव्यू, सैंपल डिज़ाइन और अनुमानित समय केवल समझाने हेतु हैं। अंतिम फीचर, कीमत और डिलीवरी तारीख केवल लिखित ऑर्डर स्कोप तय होने के बाद मान्य होती है।',
+        },
+        {
+          title: '3. बाहरी लिंक और सेवाएँ',
+          body: 'WhatsApp, Telegram, Instagram, ईमेल और लाइव वेब ऐप्स के लिंक अपनी-अपनी नीतियों के अधीन खुलते हैं।',
+        },
+      ],
+      refundTitle: 'रिफंड नीति (Refund Policy)',
+      refundUpdated: 'अपडेटेड: दिसंबर 2026 · स्पष्ट माइलस्टोन भुगतान नियम',
+      refundSections: [
+        {
+          title: '1. 50% एडवांस के साथ शुरुआत',
+          body: 'लिखित प्रोजेक्ट स्कोप तय होने और 50% एडवांस भुगतान मिलने के बाद डिज़ाइन व डेवलपमेंट कार्य शुरू होता है।',
+        },
+        {
+          title: '2. फाइनल हैंडओवर से पहले संशोधन विंडो',
+          body: 'फाइनल डिलीवरी से पहले आपको अपने फोन पर लाइव प्रीव्यू लिंक दिया जाता है ताकि आप स्कोप के अनुसार ज़रूरी सुधार करवा सकें। इसके बाद ही शेष 50% भुगतान देय होता है।',
+        },
+        {
+          title: '3. लाइव डिलीवरी के बाद नॉन-रिफंडेबल नियम',
+          body: 'कस्टम सोर्स कोड, बिल्ड या लाइव डिलीवरी हैंडओवर हो जाने के बाद भुगतान पूरी तरह नॉन-रिफंडेबल (गैर-वापसी योग्य) होगा।',
+        },
+        {
+          title: '4. बिलिंग व माइलस्टोन सहायता',
+          body: 'किसी भी भुगतान या माइलस्टोन प्रश्न के लिए आधिकारिक ईमेल royalrajawat247@gmail.com पर संपर्क करें।',
         },
       ],
       termsTitle: 'सेवा की शर्तें (Terms of Service)',

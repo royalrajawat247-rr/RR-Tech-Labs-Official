@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { Sparkles, ShieldCheck, MapPin, ArrowRight, CheckCircle2, Upload } from 'lucide-react';
+import { Sparkles, ShieldCheck, MapPin, ArrowRight, Upload, Copy, Check, Mail } from 'lucide-react';
 import { COMPANY_INFO } from '../data/catalog';
 import type { LanguageCode, SiteDictionary } from '../data/i18n';
 import type { PageRoute } from '../utils/router';
@@ -14,6 +14,7 @@ import {
 } from './SocialBrandIcons';
 import { CopyInstagramButton } from './CopyInstagramButton';
 import { AboutLanyardStage } from './AboutLanyardStage';
+import { PhotoThumbIcon, type PhotoThumbKey } from './PhotoThumbIcon';
 import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_URL,
@@ -36,6 +37,7 @@ const LANYARD_DAMPING = 23;
 
 export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
   const [isFlipped, setIsFlipped] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
   const [founderPhotoSrc, setFounderPhotoSrc] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -48,6 +50,16 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
     return PERMANENT_FOUNDER_PHOTO;
   });
   const [photoBroken, setPhotoBroken] = useState(false);
+
+  const handleCopySupportEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(COMPANY_INFO.email);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 2000);
+    } catch {
+      setEmailCopied(false);
+    }
+  };
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   const handleFallbackPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -526,30 +538,39 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
 
         {/* Technology Stack & Pillars */}
         <div className="mt-4">
-          <h3 className="font-display text-lg sm:text-xl font-bold text-white mb-4">
-            {copy.about.stackHeading}
-          </h3>
+          <div className="flex items-center gap-2.5 mb-4">
+            <PhotoThumbIcon icon="webgl" size={28} rounded="lg" />
+            <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+              {copy.about.stackHeading}
+            </h3>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {copy.about.pillars.map((item) => (
-              <div key={item.title} className="smoked-card-hover rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 sm:p-5">
-                <div className="text-[11px] font-semibold text-purple-400 tabular-nums">
-                  {item.tag}
+            {copy.about.pillars.map((item, idx) => {
+              const pillarThumb: PhotoThumbKey = (['webgl', 'privacy', 'vision', 'ecosystem'] as const)[idx % 4];
+              return (
+                <div key={item.title} className="smoked-card-hover rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 sm:p-5">
+                  <div className="flex items-center gap-2">
+                    <PhotoThumbIcon icon={pillarThumb} size={22} rounded="md" />
+                    <div className="text-[11px] font-semibold text-purple-400 tabular-nums">
+                      {item.tag}
+                    </div>
+                  </div>
+                  <h4 className="mt-2 font-display text-sm sm:text-base font-bold text-white">
+                    {item.title}
+                  </h4>
+                  <p className="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+                    {item.description}
+                  </p>
                 </div>
-                <h4 className="mt-1 font-display text-sm sm:text-base font-bold text-white">
-                  {item.title}
-                </h4>
-                <p className="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
-        {/* 05. On-Device Privacy Shield (Immediately after 04. Global App Ecosystem, before Global Studio Identity) */}
+        {/* 05. On-Device Privacy Shield */}
         <div className="smoked-card-hover rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <PhotoThumbIcon icon="shield" size={26} rounded="lg" active ringColor="#34D399" />
             <h4 className="font-display text-sm font-bold text-white tracking-wide">
               05. On-Device Privacy Shield
             </h4>
@@ -559,12 +580,10 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
           </p>
         </div>
 
-        {/* Registered Headquarters / Global Studio Identity */}
+        {/* Registered Headquarters / Global Studio Identity + 24/7 Support Strip */}
         <div className="smoked-card-hover rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 sm:p-5 flex flex-col gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <MapPin className="w-4 h-4 text-amber-400" aria-hidden="true" />
-            </div>
+            <PhotoThumbIcon icon="location" size={38} rounded="xl" active ringColor="#F59E0B" />
             <div>
               <h4 className="font-display text-sm sm:text-base font-bold text-white">
                 {copy.about.hqHeading}
@@ -574,47 +593,92 @@ export function AboutView({ lang, copy, onNavigate }: AboutViewProps) {
               </p>
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 flex-nowrap">
-            <a
-              href={`mailto:${COMPANY_INFO.email}`}
-              className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-gray-200 hover:text-white transition-colors min-w-0"
-            >
-              <GmailBrandIcon size={16} />
-              <span className="whitespace-nowrap">{COMPANY_INFO.email}</span>
-            </a>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#FCA5A5] bg-[rgba(239,68,68,0.16)] border border-[rgba(239,68,68,0.55)] shrink-0 whitespace-nowrap">
-              <span className="relative flex h-[6px] w-[6px] shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#EF4444] opacity-75" />
-                <span className="relative inline-flex rounded-full h-[6px] w-[6px] bg-[#EF4444]" />
+
+          <div
+            data-testid="about-support-email-card"
+            className="rounded-xl border border-emerald-400/30 bg-white/[0.03] px-3 py-2.5 flex flex-col gap-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 flex-nowrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <PhotoThumbIcon icon="brand" size={22} rounded="md" />
+                <span className="text-xs font-bold text-white truncate">
+                  RR Tech Labs • 24/7 Support
+                </span>
+              </div>
+              <span
+                data-testid="support-active-pill"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/50 shrink-0 whitespace-nowrap"
+              >
+                <span className="h-[6px] w-[6px] rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+                <span>Active</span>
               </span>
-              <span>Active</span>
-            </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <a
+                href={`mailto:${COMPANY_INFO.email}`}
+                className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-mono text-gray-100 hover:text-sky-200 transition-colors whitespace-nowrap shrink-0"
+              >
+                <GmailBrandIcon size={16} />
+                <span className="whitespace-nowrap">{COMPANY_INFO.email}</span>
+              </a>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="about-copy-email-btn"
+                  onClick={() => void handleCopySupportEmail()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-white/15 bg-black/70 hover:border-sky-400/60 text-gray-100 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {emailCopied ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-300 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'hi' ? 'कॉपी हो गया' : 'Copied'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-sky-300 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'hi' ? 'ईमेल कॉपी करें' : 'Copy Email'}</span>
+                    </>
+                  )}
+                </button>
+
+                <a
+                  href={`mailto:${COMPANY_INFO.email}`}
+                  data-testid="about-send-email-btn"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 transition-colors whitespace-nowrap"
+                >
+                  <Mail className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{lang === 'hi' ? 'ईमेल भेजें' : 'Send Email'}</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Studio Capabilities (Immediately after Global Studio Identity, before Footer) */}
+        {/* Studio Capabilities */}
         <div className="smoked-card-hover rounded-2xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 rounded-full bg-purple-400 animate-pulse" aria-hidden="true" />
+          <div className="flex items-center gap-2.5 mb-3">
+            <PhotoThumbIcon icon="sparkles" size={24} rounded="md" />
             <h4 className="font-display text-sm font-bold text-white tracking-wide">
               Studio Capabilities
             </h4>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-2.5 sm:p-3 flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <PhotoThumbIcon icon="offline" size={20} rounded="md" />
               <span className="text-[11.5px] sm:text-xs font-semibold text-gray-200 leading-tight">1. Unlimited Local Runs</span>
             </div>
             <div className="rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-2.5 sm:p-3 flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <PhotoThumbIcon icon="privacy" size={20} rounded="md" />
               <span className="text-[11.5px] sm:text-xs font-semibold text-gray-200 leading-tight">2. Zero Login Required</span>
             </div>
             <div className="rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-2.5 sm:p-3 flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <PhotoThumbIcon icon="backup" size={20} rounded="md" />
               <span className="text-[11.5px] sm:text-xs font-semibold text-gray-200 leading-tight">3. 1-Tap JSON Backup</span>
             </div>
             <div className="rounded-xl border border-white/10 bg-[rgba(10,10,15,0.56)] backdrop-blur-[10px] p-2.5 sm:p-3 flex items-center gap-2 min-w-0">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <PhotoThumbIcon icon="mobile" size={20} rounded="md" />
               <span className="text-[11.5px] sm:text-xs font-semibold text-gray-200 leading-tight">4. Offline PWA Ready</span>
             </div>
           </div>
